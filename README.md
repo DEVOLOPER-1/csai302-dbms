@@ -22,14 +22,13 @@ uv run pytest                                             # Run unit and boundar
 uv run ruff check .                                       # Lint codebase
 uv run ruff format --check .                              # Check code formatting
 uv run ty check                                           # Static type check src/
-uv run python scripts/generate_data.py --tickets 200      # Write synthetic CSVs to data/generated/
-uv run marimo edit notebooks/01_explore_synthetic_tickets.py
+uv run marimo edit notebooks/01_explore_tickets.py        # Open data exploration notebook
 ```
 
 ## Where to start in the code
 
 - `src/dbcore/`: Custom DBMS engine (storage, buffer pool, layouts, indexing, security hooks, query execution). Never imports `ticketdesk` or external databases.
-- `src/ticketdesk/`: Support-ticket schemas, seeded synthetic data generator, and markdown KB loader acting as a client of `dbcore`.
+- `src/ticketdesk/`: Support-ticket schemas and markdown KB loader acting as a client of `dbcore`.
 
 ## Documentation
 

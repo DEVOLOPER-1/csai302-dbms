@@ -7,7 +7,7 @@ The course brief requires settling seven implementation boundaries before writin
 | Topic | Decision |
 | --- | --- |
 | Language and runtime | Python 3.14 (`requires-python = ">=3.14"`), pinned in `.python-version`, managed with `uv` and `uv.lock`. `dbcore` uses the Python standard library only in M1 and M2. For M3, the team chose SQLAlchemy (ORM layer) and Alembic (migrations) backed by a custom `dbcore` PEP 249 driver and SQLAlchemy dialect. |
-| Storage format | Not decided. `ticketdesk` uses CSV only for sample generation and data import; `dbcore` will store tables in custom binary pages under `.dbdata/`. |
+| Storage format | Not decided. `ticketdesk` uses CSV only for importing supplied datasets; `dbcore` will store tables in custom binary pages under `.dbdata/`. |
 | Supported query subset | ORM layer and migrations decided: SQLAlchemy + Alembic routed through a custom `dbcore` PEP 249 (DB-API 2.0) driver and dialect into `dbcore` execution (no external database backend). Exact SQL-like grammar and JOIN scope: Not decided. |
 | TPC-H scope | Not decided. |
 | Transaction scope | Not decided. |
@@ -41,4 +41,4 @@ M1 and M2 storage and indexing implementations in `src/dbcore/` remain standard-
 3. Which TPC-H queries and scale factor are expected for M3 evaluation?
 4. Which isolation levels, lock modes, and crash points define the required M4 ARIES recovery scope?
 5. How many nodes, what replication factor, and which Raft log scope are required for M5?
-6. Among telecom, medical (synthetic only), and company help desk, does the instructor prefer one specific industry profile for the final ticket demonstration?
+6. Among telecom, medical, and company help desk, does the instructor prefer one specific industry profile for the final ticket demonstration?

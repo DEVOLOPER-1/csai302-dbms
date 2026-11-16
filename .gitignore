@@ -13,9 +13,7 @@ build/
 # Runtime database files
 .dbdata/
 
-# Generated datasets and scratch benchmark outputs
-data/generated/*
-!data/generated/.gitkeep
+# Scratch benchmark outputs
 benchmarks/results/*.tmp.json
 benchmarks/results/scratch/
 !benchmarks/results/.gitkeep

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 
 from dbcore.catalog import ColumnDef, TableSchema
@@ -20,7 +19,6 @@ class DomainProfile:
     regions: tuple[str, ...]
     customer_tiers: tuple[str, ...]
     action_types: tuple[str, ...]
-    subject_templates: Mapping[str, tuple[str, ...]]
 
 
 GENERIC_PROFILE = DomainProfile(
@@ -31,28 +29,6 @@ GENERIC_PROFILE = DomainProfile(
     regions=("eu-west", "us-east", "mena", "apac"),
     customer_tiers=("standard", "business", "enterprise"),
     action_types=("reply", "escalate", "reassign", "close"),
-    subject_templates={
-        "access": (
-            "Password reset link expired",
-            "SSO login failing after credential update",
-            "Two-factor token rejected on portal login",
-        ),
-        "billing": (
-            "Duplicate invoice charge on monthly statement",
-            "Tax exemption certificate not applied",
-            "Subscription tier mismatch after renewal",
-        ),
-        "outage": (
-            "Intermittent gateway timeout in primary region",
-            "API endpoint returning HTTP 503",
-            "Webhook delivery delayed beyond SLA",
-        ),
-        "account": (
-            "Transfer workspace ownership to new administrator",
-            "Update primary billing contact email",
-            "Audit log export permission request",
-        ),
-    },
 )
 
 CUSTOMERS_SCHEMA = TableSchema(

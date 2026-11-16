@@ -7,11 +7,11 @@ This project implements a custom database management system (`dbcore`) in Python
 The repository separates the engine from its client workload at the package level:
 
 - `src/dbcore/` contains storage pages, buffer pool management, record layouts, indexes, encryption hooks, and query execution. `dbcore` never imports `ticketdesk`, `sqlite3`, `duckdb`, or any other database package. `tests/unit/test_import_boundary.py` enforces this rule using AST inspection.
-- `src/ticketdesk/` defines the support-ticket tables, seeded synthetic record generators, markdown knowledge-base loaders, and the simulated ticket-agent loop. `ticketdesk` calls `dbcore` as an external client.
+- `src/ticketdesk/` defines the support-ticket tables, markdown knowledge-base loaders, and the simulated ticket-agent loop. `ticketdesk` calls `dbcore` as an external client.
 
 ## Unresolved domain choice
 
-We have not chosen the final industry for `ticketdesk` among telecom support, medical intake, or a company IT help desk. Industry-specific categories, regions, customer tiers, and subject templates live in a `DomainProfile` dataclass in `src/ticketdesk/schema.py`. Only the `generic` profile ships right now. Switching profiles later updates vocabulary and knowledge-base markdown files in `data/knowledge_base/` without modifying `dbcore`. If medical is chosen later, all patient and clinical records will remain fully synthetic.
+We have not chosen the final industry for `ticketdesk` among telecom support, medical intake, or a company IT help desk. Industry-specific categories, regions, customer tiers, and action vocabularies live in a `DomainProfile` dataclass in `src/ticketdesk/schema.py`. Only the `generic` profile ships right now. Switching profiles later updates vocabulary and knowledge-base markdown files in `data/knowledge_base/` without modifying `dbcore`.
 
 ## Simulated ticket-agent loop
 
@@ -24,7 +24,7 @@ When the full stack is built in later milestones, a simulated **ticket agent** p
 
 Actions are simulated. No real emails, webhooks, or external LLM requests are sent.
 
-Example walkthrough with a synthetic ticket:
+Example walkthrough with a ticket record:
 
 1. The agent reads ticket `T-00042` for customer `C-0019` (`category="outage"`, `priority="urgent"`, `status="open"`, `subject="API endpoint returning HTTP 503"`).
 2. Vector search ranks `data/knowledge_base/kb_003_service_outage.md` as the top match.
