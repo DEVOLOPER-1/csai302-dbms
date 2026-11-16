@@ -9,9 +9,8 @@ description = "Custom DBMS engine (dbcore) and support-ticket workload (ticketde
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
-    "marimo>=0.25.2",
-    "matplotlib>=3.11.2",
-    "polars>=2.1.0",
+  "sqlalchemy>=2.0",
+  "alembic>=1.14",
 ]
 
 [project.scripts]
@@ -31,6 +30,9 @@ notebooks = [
   "polars>=1.20",
   "matplotlib>=3.10",
 ]
+
+[tool.uv]
+default-groups = ["dev", "notebooks"]
 
 [tool.uv.build-backend]
 module-name = ["dbcore", "ticketdesk"]

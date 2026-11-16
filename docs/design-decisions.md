@@ -16,10 +16,12 @@ The course brief requires settling seven implementation boundaries before writin
 
 ## Declared dependencies
 
-`dbcore` has zero third-party runtime dependencies in this scaffolding phase. Development and notebook dependencies live in `[dependency-groups]` in `pyproject.toml`:
+All dependencies declared in `pyproject.toml`:
 
 | Package | Group | Reason |
 | --- | --- | --- |
+| `sqlalchemy` | `project.dependencies` | M3 ORM API layer routed through a custom `dbcore` dialect and DB-API 2.0 driver. |
+| `alembic` | `project.dependencies` | M3 schema migration runner executed against `dbcore` via the custom dialect. |
 | `pytest` | `dev` | Runs unit and integration test suites. |
 | `pytest-cov` | `dev` | Measures test line coverage across `src/dbcore` and `src/ticketdesk`. |
 | `hypothesis` | `dev` | Runs property-based tests for M2 B+ Tree and LSM Tree invariants. |
@@ -30,10 +32,7 @@ The course brief requires settling seven implementation boundaries before writin
 | `polars` | `notebooks` | Loads CSV and benchmark JSON tables inside exploration notebooks. |
 | `matplotlib` | `notebooks` | Plots distributions and benchmark comparisons in notebooks. |
 
-Planned M3 dependencies (decided by the team, not added to `pyproject.toml` during M1/M2 scaffolding):
-
-- `sqlalchemy`: ORM API layer routed through a custom `dbcore` dialect and DB-API 2.0 driver.
-- `alembic`: schema migration management executed against `dbcore` via the custom SQLAlchemy dialect.
+M1 and M2 storage and indexing implementations in `src/dbcore/` remain standard-library only; `sqlalchemy` and `alembic` will be exercised starting in M3.
 
 ## Open questions for the instructor
 

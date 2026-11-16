@@ -1,44 +1,45 @@
 # csai302-dbms
 
-Custom database management system (`dbcore`) and support-ticket workload (`ticketdesk`) for CSAI 302. This repository currently contains scaffolding for Milestones M1 and M2; engine logic is not built yet.
+Custom database management system (`dbcore`) and support-ticket workload (`ticketdesk`) for CSAI 302. This repository currently holds scaffolding for Milestones M1 and M2; engine logic is not built yet.
 
-## Prerequisites
+## Quick start
 
-- Python 3.14
-- `uv` package manager
-
-## Setup
+Install `uv` if missing (`curl -LsSf https://astral.sh/uv/install.sh | sh`), then clone and sync Python 3.14 plus all dependencies:
 
 ```bash
-uv python pin 3.14
-uv sync --all-groups
-```
-
-## Running checks
-
-```bash
+git clone https://github.com/DEVOLOPER-1/csai302-dbms.git
+cd csai302-dbms
+uv sync
 uv run pytest
-uv run ruff check .
-uv run ruff format --check .
-uv run ty check
 ```
 
-To run the starter notebook after syncing the notebook group:
+`uv sync` creates `.venv` with Python 3.14, `sqlalchemy`, `alembic`, dev tools, and notebook dependencies.
+
+## Daily commands
 
 ```bash
-uv sync --group notebooks
+uv run pytest                                             # Run unit and boundary tests
+uv run ruff check .                                       # Lint codebase
+uv run ruff format --check .                              # Check code formatting
+uv run ty check                                           # Static type check src/
+uv run python scripts/generate_data.py --tickets 200      # Write synthetic CSVs to data/generated/
 uv run marimo edit notebooks/01_explore_synthetic_tickets.py
 ```
 
+## Where to start in the code
+
+- `src/dbcore/`: Custom DBMS engine (storage, buffer pool, layouts, indexing, security hooks, query execution). Never imports `ticketdesk` or external databases.
+- `src/ticketdesk/`: Support-ticket schemas, seeded synthetic data generator, and markdown KB loader acting as a client of `dbcore`.
+
 ## Documentation
 
-- [Project idea and workload](file:///home/youssef/projects/ADB_project/docs/project-idea.md)
-- [System architecture](file:///home/youssef/projects/ADB_project/docs/architecture.md)
-- [Design decisions and open questions](file:///home/youssef/projects/ADB_project/docs/design-decisions.md)
-- [Benchmarking protocol](file:///home/youssef/projects/ADB_project/docs/benchmarking.md)
-- [M1 storage milestone](file:///home/youssef/projects/ADB_project/docs/milestones/m1-storage.md)
-- [M2 indexing milestone](file:///home/youssef/projects/ADB_project/docs/milestones/m2-indexing.md)
+- [Project idea and workload](docs/project-idea.md)
+- [System architecture](docs/architecture.md)
+- [Design decisions and open questions](docs/design-decisions.md)
+- [Benchmarking protocol](docs/benchmarking.md)
+- [M1 storage milestone](docs/milestones/m1-storage.md)
+- [M2 indexing milestone](docs/milestones/m2-indexing.md)
 
 ## Contributing and git workflow
 
-Work happens on short-lived feature branches off `main` and merges via pull requests after CI passes. Use conventional commit prefixes (`chore:`, `docs:`, `feat:`, `fix:`, `test:`, `bench:`). Tag each completed milestone on `main` as `m1-final` through `m6-final`.
+Create a short-lived branch off `main` for each feature, run `uv run pytest`, `uv run ruff check .`, and `uv run ty check`, and open a pull request. Use conventional commits (`chore:`, `docs:`, `feat:`, `fix:`, `test:`, `bench:`) and tag completed milestones `m1-final` through `m6-final`.
