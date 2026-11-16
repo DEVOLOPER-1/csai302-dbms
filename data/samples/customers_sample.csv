@@ -1,0 +1,11 @@
+customer_id,full_name,region,tier,created_at
+C-0001,Customer 0001,apac,business,2026-04-11T08:00:00+00:00
+C-0002,Customer 0002,eu-west,business,2026-07-14T08:00:00+00:00
+C-0003,Customer 0003,us-east,enterprise,2026-05-22T08:00:00+00:00
+C-0004,Customer 0004,mena,enterprise,2026-05-22T08:00:00+00:00
+C-0005,Customer 0005,eu-west,enterprise,2026-08-03T08:00:00+00:00
+C-0006,Customer 0006,us-east,enterprise,2026-07-06T08:00:00+00:00
+C-0007,Customer 0007,eu-west,business,2026-08-18T08:00:00+00:00
+C-0008,Customer 0008,apac,business,2026-05-27T08:00:00+00:00
+C-0009,Customer 0009,apac,business,2026-04-17T08:00:00+00:00
+C-0010,Customer 0010,mena,enterprise,2026-03-17T08:00:00+00:00
