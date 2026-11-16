@@ -4,7 +4,7 @@
 
 ## Package layers and dependency rule
 
-- Application layer (`src/ticketdesk/`): defines table schemas (`schema.py`), knowledge-base document loading (`knowledge/`), and the placeholder simulated agent (`agent/`). It imports `dbcore.catalog` and `dbcore.types` only.
+- Application layer (`src/ticketdesk/`): defines the EVA support-ticket schemas (`schema.py`), CSV/JSONL KB loaders (`knowledge/`), and the placeholder HMAS-MoE triage agent (`agent/`). It imports `dbcore.catalog` and `dbcore.types` only.
 - Engine layer (`src/dbcore/`): implements storage, indexing, security hooks, and query execution independently of any domain. `dbcore` never imports `ticketdesk` or any third-party/embedded database library.
 
 ## Milestone-to-package map
@@ -82,8 +82,8 @@ In M2, `QueryExecutor` parses minimal SQL-like lookup statements, consults `Inde
 
 ```mermaid
 flowchart TD
-    App["ticketdesk (workload schemas, kb, planned agent)"]
-    Query["M2/M3 QueryExecutor & Planned Optimizer"]
+    App["ticketdesk (EVA schemas, KB loader, planned HMAS-MoE agent)"]
+    Query["M2/M3 QueryExecutor, SQLAlchemy Dialect & Planned Optimizer"]
     Index["M2 Indexing (Index protocol: BPlusTreeIndex, LSMTreeIndex, IndexSelector)"]
     Tx["Planned M4 Transactions (MVCC, WAL, ARIES, Locks)"]
     Dist["Planned M5 Distributed & Exact Top-K Vector Search"]

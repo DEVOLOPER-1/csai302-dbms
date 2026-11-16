@@ -28,7 +28,7 @@ uv run marimo edit notebooks/01_explore_tickets.py        # Open data exploratio
 ## Where to start in the code
 
 - `src/dbcore/`: Custom DBMS engine (storage, buffer pool, layouts, indexing, security hooks, query execution). Never imports `ticketdesk` or external databases.
-- `src/ticketdesk/`: Support-ticket schemas and markdown KB loader acting as a client of `dbcore`.
+- `src/ticketdesk/`: EVA support-ticket schemas, KB loaders, and planned triage agent acting as a client of `dbcore`.
 
 ## Documentation
 

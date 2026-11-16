@@ -16,7 +16,7 @@ Internal deadline: end of Week 8. Rubric weight: 15 marks out of 100.
 
 ## Checklist
 
-- [ ] Implement `ObjectStore` in `src/dbcore/storage/objects.py` and verify round-trip storage of `data/knowledge_base/*.md`.
+- [ ] Implement `ObjectStore` in `src/dbcore/storage/objects.py` and verify round-trip storage of `data/samples/kb_articles.jsonl` and `data/knowledge_base/*.md`.
 - [ ] Wire `EncryptionHook` in `src/dbcore/security/__init__.py` into page disk reads and writes.
 - [ ] Implement `BPlusTreeIndex` in `src/dbcore/indexing/bptree/` backed by `BufferPool`.
 - [ ] Implement `LSMTreeIndex` in `src/dbcore/indexing/lsm/` with memtable, SSTable flush, and compaction.

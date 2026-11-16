@@ -1,20 +1,22 @@
-"""Knowledge-base document loader for markdown files in data/knowledge_base/."""
+"""Knowledge-base document loaders for markdown files and JSONL articles."""
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
 
 @dataclass(frozen=True)
 class KBDocument:
-    """Parsed markdown knowledge-base document ready for object or vector storage."""
+    """Parsed knowledge-base article ready for object or vector storage."""
 
     doc_id: str
     title: str
     category: str
     body_markdown: str
     source_path: Path
+    tags: tuple[str, ...] = ()
 
 
 def load_kb_directory(directory: Path) -> list[KBDocument]:
@@ -35,8 +37,38 @@ def load_kb_directory(directory: Path) -> list[KBDocument]:
                 category=category,
                 body_markdown=text,
                 source_path=path,
+                tags=(category,),
             )
         )
+    return documents
+
+
+def load_kb_jsonl(jsonl_path: Path) -> list[KBDocument]:
+    """Load knowledge-base articles from a JSONL file such as data/samples/kb_articles.jsonl."""
+    if not jsonl_path.exists():
+        return []
+
+    documents: list[KBDocument] = []
+    with jsonl_path.open("r", encoding="utf-8") as handle:
+        for line in handle:
+            stripped = line.strip()
+            if not stripped:
+                continue
+            payload = json.loads(stripped)
+            raw_tags = payload.get("tags") or []
+            tags = tuple(str(tag) for tag in raw_tags)
+            category = tags[0] if tags else "general"
+            doc_id = str(payload.get("article_id") or payload.get("doc_id") or "")
+            documents.append(
+                KBDocument(
+                    doc_id=doc_id,
+                    title=str(payload.get("title", "")),
+                    category=category,
+                    body_markdown=str(payload.get("content", "")),
+                    source_path=jsonl_path,
+                    tags=tags,
+                )
+            )
     return documents
 
 
@@ -52,4 +84,4 @@ def _extract_header_metadata(default_id: str, text: str) -> tuple[str, str]:
     return title, category
 
 
-__all__ = ["KBDocument", "load_kb_directory"]
+__all__ = ["KBDocument", "load_kb_directory", "load_kb_jsonl"]

@@ -10,25 +10,35 @@ from dbcore.types import ColumnType
 
 @dataclass(frozen=True)
 class DomainProfile:
-    """Industry-specific vocabulary isolated from core table definitions."""
+    """Domain-specific vocabulary isolated from core table definitions."""
 
     name: str
     categories: tuple[str, ...]
     priorities: tuple[str, ...]
-    statuses: tuple[str, ...]
-    regions: tuple[str, ...]
-    customer_tiers: tuple[str, ...]
+    channels: tuple[str, ...]
+    products: tuple[str, ...]
+    languages: tuple[str, ...]
     action_types: tuple[str, ...]
 
 
+EVA_PROFILE = DomainProfile(
+    name="eva-retail",
+    categories=("billing", "product", "account", "marketing", "logistics"),
+    priorities=("low", "normal", "high"),
+    channels=("email", "webform", "call_center", "whatsapp"),
+    products=("shampoo", "gift_box", "lipstick", "foundation", "perfume", "serum"),
+    languages=("ar", "en"),
+    action_types=("reply", "escalate", "duplicate_skip", "terminate"),
+)
+
 GENERIC_PROFILE = DomainProfile(
     name="generic",
-    categories=("access", "billing", "outage", "account"),
-    priorities=("low", "medium", "high", "urgent"),
-    statuses=("open", "in_progress", "escalated", "closed"),
-    regions=("eu-west", "us-east", "mena", "apac"),
-    customer_tiers=("standard", "business", "enterprise"),
-    action_types=("reply", "escalate", "reassign", "close"),
+    categories=EVA_PROFILE.categories,
+    priorities=EVA_PROFILE.priorities,
+    channels=EVA_PROFILE.channels,
+    products=EVA_PROFILE.products,
+    languages=EVA_PROFILE.languages,
+    action_types=EVA_PROFILE.action_types,
 )
 
 CUSTOMERS_SCHEMA = TableSchema(
@@ -36,21 +46,9 @@ CUSTOMERS_SCHEMA = TableSchema(
     primary_key="customer_id",
     columns=(
         ColumnDef("customer_id", ColumnType.TEXT),
-        ColumnDef("full_name", ColumnType.TEXT),
-        ColumnDef("region", ColumnType.TEXT),
-        ColumnDef("tier", ColumnType.TEXT),
-        ColumnDef("created_at", ColumnType.TIMESTAMP),
-    ),
-)
-
-SUPPORT_AGENTS_SCHEMA = TableSchema(
-    name="support_agents",
-    primary_key="agent_id",
-    columns=(
-        ColumnDef("agent_id", ColumnType.TEXT),
-        ColumnDef("display_name", ColumnType.TEXT),
-        ColumnDef("team", ColumnType.TEXT),
-        ColumnDef("region", ColumnType.TEXT),
+        ColumnDef("primary_channel", ColumnType.TEXT),
+        ColumnDef("primary_language", ColumnType.TEXT),
+        ColumnDef("first_seen_at", ColumnType.TIMESTAMP),
     ),
 )
 
@@ -59,14 +57,27 @@ TICKETS_SCHEMA = TableSchema(
     primary_key="ticket_id",
     columns=(
         ColumnDef("ticket_id", ColumnType.TEXT),
-        ColumnDef("customer_id", ColumnType.TEXT),
-        ColumnDef("assigned_agent_id", ColumnType.TEXT, nullable=True),
-        ColumnDef("category", ColumnType.TEXT),
-        ColumnDef("priority", ColumnType.TEXT),
-        ColumnDef("status", ColumnType.TEXT),
-        ColumnDef("subject", ColumnType.TEXT),
         ColumnDef("created_at", ColumnType.TIMESTAMP),
-        ColumnDef("updated_at", ColumnType.TIMESTAMP),
+        ColumnDef("channel", ColumnType.TEXT),
+        ColumnDef("customer_id", ColumnType.TEXT),
+        ColumnDef("language", ColumnType.TEXT),
+        ColumnDef("subject", ColumnType.TEXT),
+        ColumnDef("message", ColumnType.TEXT),
+        ColumnDef("product", ColumnType.TEXT),
+        ColumnDef("priority", ColumnType.TEXT),
+    ),
+)
+
+TICKET_LABELS_SCHEMA = TableSchema(
+    name="ticket_labels",
+    primary_key="ticket_id",
+    columns=(
+        ColumnDef("ticket_id", ColumnType.TEXT),
+        ColumnDef("intent", ColumnType.TEXT),
+        ColumnDef("sentiment", ColumnType.TEXT),
+        ColumnDef("category", ColumnType.TEXT),
+        ColumnDef("resolution_time_hours", ColumnType.FLOAT),
+        ColumnDef("is_escalated", ColumnType.BOOL),
     ),
 )
 
@@ -76,8 +87,8 @@ TICKET_EVENTS_SCHEMA = TableSchema(
     columns=(
         ColumnDef("event_id", ColumnType.TEXT),
         ColumnDef("ticket_id", ColumnType.TEXT),
-        ColumnDef("event_type", ColumnType.TEXT),
-        ColumnDef("actor_id", ColumnType.TEXT),
+        ColumnDef("stage", ColumnType.TEXT),
+        ColumnDef("actor", ColumnType.TEXT),
         ColumnDef("payload_summary", ColumnType.TEXT),
         ColumnDef("created_at", ColumnType.TIMESTAMP),
     ),
@@ -85,13 +96,12 @@ TICKET_EVENTS_SCHEMA = TableSchema(
 
 KB_DOCUMENTS_SCHEMA = TableSchema(
     name="kb_documents",
-    primary_key="doc_id",
+    primary_key="article_id",
     columns=(
-        ColumnDef("doc_id", ColumnType.TEXT),
+        ColumnDef("article_id", ColumnType.TEXT),
         ColumnDef("title", ColumnType.TEXT),
-        ColumnDef("category", ColumnType.TEXT),
+        ColumnDef("tags", ColumnType.TEXT),
         ColumnDef("body_object_id", ColumnType.TEXT),
-        ColumnDef("updated_at", ColumnType.TIMESTAMP),
     ),
 )
 
@@ -102,7 +112,10 @@ AGENT_ACTIONS_SCHEMA = TableSchema(
         ColumnDef("action_id", ColumnType.TEXT),
         ColumnDef("ticket_id", ColumnType.TEXT),
         ColumnDef("action_type", ColumnType.TEXT),
-        ColumnDef("kb_doc_id", ColumnType.TEXT, nullable=True),
+        ColumnDef("category", ColumnType.TEXT),
+        ColumnDef("cited_article_id", ColumnType.TEXT, nullable=True),
+        ColumnDef("confidence", ColumnType.FLOAT),
+        ColumnDef("needs_human_review", ColumnType.BOOL),
         ColumnDef("rationale", ColumnType.TEXT),
         ColumnDef("created_at", ColumnType.TIMESTAMP),
     ),
@@ -110,8 +123,8 @@ AGENT_ACTIONS_SCHEMA = TableSchema(
 
 ALL_SCHEMAS: tuple[TableSchema, ...] = (
     CUSTOMERS_SCHEMA,
-    SUPPORT_AGENTS_SCHEMA,
     TICKETS_SCHEMA,
+    TICKET_LABELS_SCHEMA,
     TICKET_EVENTS_SCHEMA,
     KB_DOCUMENTS_SCHEMA,
     AGENT_ACTIONS_SCHEMA,
