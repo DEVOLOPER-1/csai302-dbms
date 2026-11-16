@@ -1,0 +1,55 @@
+[build-system]
+requires = ["uv_build>=0.9.0,<0.13.0"]
+build-backend = "uv_build"
+
+[project]
+name = "csai302-dbms"
+version = "0.1.0"
+description = "Custom DBMS engine (dbcore) and support-ticket workload (ticketdesk) for CSAI 302"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "marimo>=0.25.2",
+    "matplotlib>=3.11.2",
+    "polars>=2.1.0",
+]
+
+[project.scripts]
+dbcore = "dbcore.cli:main"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "pytest-cov>=6.0",
+  "hypothesis>=6.120",
+  "ruff>=0.9",
+  "ty>=0.0.1a0",
+  "pre-commit>=4.0",
+]
+notebooks = [
+  "marimo>=0.11",
+  "polars>=1.20",
+  "matplotlib>=3.10",
+]
+
+[tool.uv.build-backend]
+module-name = ["dbcore", "ticketdesk"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+src = ["src", "tests", "benchmarks", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"notebooks/*.py" = ["B018"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ty.environment]
+python-version = "3.14"
+root = ["src"]

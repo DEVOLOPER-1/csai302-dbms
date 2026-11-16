@@ -1,0 +1,27 @@
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Runtime database files
+.dbdata/
+
+# Generated datasets and scratch benchmark outputs
+data/generated/*
+!data/generated/.gitkeep
+benchmarks/results/*.tmp.json
+benchmarks/results/scratch/
+!benchmarks/results/.gitkeep
+
+# Marimo scratch artifacts
+__marimo__/
+
+# Local course brief PDF
+CSAI302_Project_Requirements_Rubric_Deadlines.pdf
