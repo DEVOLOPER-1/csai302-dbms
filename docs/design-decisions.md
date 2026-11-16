@@ -1,0 +1,40 @@
+# Design decisions
+
+The course brief requires settling seven implementation boundaries before writing large amounts of code. Unsettled topics are marked `Not decided` until confirmed with the instructor.
+
+## Implementation boundaries
+
+| Topic | Decision |
+| --- | --- |
+| Language and runtime | Python 3.14 (`requires-python = ">=3.14"`), pinned in `.python-version`, managed with `uv` and `uv.lock`. `dbcore` uses the Python standard library only in M1 and M2. |
+| Storage format | Not decided. `ticketdesk` uses CSV only for sample generation and data import; `dbcore` will store tables in custom binary pages under `.dbdata/`. |
+| Supported query subset | Not decided. |
+| TPC-H scope | Not decided. |
+| Transaction scope | Not decided. |
+| Distributed scope | Not decided. |
+| Measurement plan | Protocol decided from the course brief: 1 warm-up run followed by 5 measured runs via `benchmarks/harness.py`, reporting wall-clock ms, throughput, mean, standard deviation, median, p95 latency, environment metadata, and correctness checks. Specific dataset sizes and CLI flags are not decided. |
+
+## Declared dependencies
+
+`dbcore` has zero third-party runtime dependencies in this scaffolding phase. Development and notebook dependencies live in `[dependency-groups]` in `pyproject.toml`:
+
+| Package | Group | Reason |
+| --- | --- | --- |
+| `pytest` | `dev` | Runs unit and integration test suites. |
+| `pytest-cov` | `dev` | Measures test line coverage across `src/dbcore` and `src/ticketdesk`. |
+| `hypothesis` | `dev` | Runs property-based tests for M2 B+ Tree and LSM Tree invariants. |
+| `ruff` | `dev` | Enforces Python linting and formatting rules. |
+| `ty` | `dev` | Performs static type checking on `src/` under Python 3.14. |
+| `pre-commit` | `dev` | Runs local lint, format, and type checks before commits. |
+| `marimo` | `notebooks` | Renders reactive Python notebooks for exploring data and benchmark plots. |
+| `polars` | `notebooks` | Loads CSV and benchmark JSON tables inside exploration notebooks. |
+| `matplotlib` | `notebooks` | Plots distributions and benchmark comparisons in notebooks. |
+
+## Open questions for the instructor
+
+1. Which third-party libraries are permitted for later milestones, specifically `numpy` or `pyarrow` for M3 vectorized execution and `cryptography` or standard-library hashing for the M2 encryption hook?
+2. What exact SQL-like grammar and ORM boundary are required for M3?
+3. Which TPC-H queries and scale factor are expected for M3 evaluation?
+4. Which isolation levels, lock modes, and crash points define the required M4 ARIES recovery scope?
+5. How many nodes, what replication factor, and which Raft log scope are required for M5?
+6. Among telecom, medical (synthetic only), and company help desk, does the instructor prefer one specific industry profile for the final ticket demonstration?
