@@ -6,9 +6,9 @@ The course brief requires settling seven implementation boundaries before writin
 
 | Topic | Decision |
 | --- | --- |
-| Language and runtime | Python 3.14 (`requires-python = ">=3.14"`), pinned in `.python-version`, managed with `uv` and `uv.lock`. `dbcore` uses the Python standard library only in M1 and M2. |
+| Language and runtime | Python 3.14 (`requires-python = ">=3.14"`), pinned in `.python-version`, managed with `uv` and `uv.lock`. `dbcore` uses the Python standard library only in M1 and M2. For M3, the team chose SQLAlchemy (ORM layer) and Alembic (migrations) backed by a custom `dbcore` PEP 249 driver and SQLAlchemy dialect. |
 | Storage format | Not decided. `ticketdesk` uses CSV only for sample generation and data import; `dbcore` will store tables in custom binary pages under `.dbdata/`. |
-| Supported query subset | Not decided. |
+| Supported query subset | ORM layer and migrations decided: SQLAlchemy + Alembic routed through a custom `dbcore` PEP 249 (DB-API 2.0) driver and dialect into `dbcore` execution (no external database backend). Exact SQL-like grammar and JOIN scope: Not decided. |
 | TPC-H scope | Not decided. |
 | Transaction scope | Not decided. |
 | Distributed scope | Not decided. |
@@ -30,10 +30,15 @@ The course brief requires settling seven implementation boundaries before writin
 | `polars` | `notebooks` | Loads CSV and benchmark JSON tables inside exploration notebooks. |
 | `matplotlib` | `notebooks` | Plots distributions and benchmark comparisons in notebooks. |
 
+Planned M3 dependencies (decided by the team, not added to `pyproject.toml` during M1/M2 scaffolding):
+
+- `sqlalchemy`: ORM API layer routed through a custom `dbcore` dialect and DB-API 2.0 driver.
+- `alembic`: schema migration management executed against `dbcore` via the custom SQLAlchemy dialect.
+
 ## Open questions for the instructor
 
-1. Which third-party libraries are permitted for later milestones, specifically `numpy` or `pyarrow` for M3 vectorized execution and `cryptography` or standard-library hashing for the M2 encryption hook?
-2. What exact SQL-like grammar and ORM boundary are required for M3?
+1. Which third-party libraries are permitted for M2-M5, specifically confirming `sqlalchemy` and `alembic` for the M3 ORM/migrations layer, `numpy` or `pyarrow` for M3 vectorized execution, and `cryptography` or standard-library hashing for the M2 encryption hook?
+2. What exact SQL-like grammar and DDL/DML subset must the custom `dbcore` dialect support for M3?
 3. Which TPC-H queries and scale factor are expected for M3 evaluation?
 4. Which isolation levels, lock modes, and crash points define the required M4 ARIES recovery scope?
 5. How many nodes, what replication factor, and which Raft log scope are required for M5?

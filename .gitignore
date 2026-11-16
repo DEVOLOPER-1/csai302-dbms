@@ -24,4 +24,6 @@ benchmarks/results/scratch/
 __marimo__/
 
 # Local course brief PDF
-CSAI302_Project_Requirements_Rubric_Deadlines.pdf
+docs/CSAI302_Project_Requirements_Rubric_Deadlines.pdf
+/.agentbridge/
+.idea/

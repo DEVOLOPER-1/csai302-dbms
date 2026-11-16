@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | M1 Storage | `src/dbcore/storage/disk.py`, `page.py`, `buffer/`, `layouts/` | Scaffolded stubs; not built yet |
 | M2 Indexing and objects | `src/dbcore/storage/objects.py`, `src/dbcore/indexing/`, `security/`, `query/` | Scaffolded stubs; not built yet |
-| M3 Query processing | `dbcore.query` (vectorized SELECT, join algorithms, cost optimizer, ORM) | Planned; module not created yet |
+| M3 Query processing | `dbcore.query` (vectorized SELECT, join algorithms, cost optimizer, custom PEP 249 driver, SQLAlchemy ORM dialect, Alembic migrations) | Planned; module not created yet |
 | M4 Transactions and recovery | `dbcore.tx` (MVCC, WAL, ARIES recovery, lock manager, deadlock detector) | Planned; module not created yet |
 | M5 Distributed and vector search | `dbcore.distributed`, `dbcore.vector` (sharding, Raft, 2PC, exact top-k) | Planned; module not created yet |
 | M6 Full integration | End-to-end `dbcore` + `ticketdesk.agent` workflow and CLI runner | Planned; module not created yet |

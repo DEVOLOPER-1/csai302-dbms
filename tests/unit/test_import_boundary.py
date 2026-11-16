@@ -14,7 +14,6 @@ FORBIDDEN_PREFIXES = (
     "psycopg2",
     "pymysql",
     "pymongo",
-    "sqlalchemy",
 )
 
 
