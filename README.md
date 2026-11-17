@@ -1,4 +1,5 @@
 # csai302-dbms
+[![CI](https://github.com/DEVOLOPER-1/csai302-dbms/actions/workflows/ci.yml/badge.svg)](https://github.com/DEVOLOPER-1/csai302-dbms/actions/workflows/ci.yml)
 
 Custom database management system (`dbcore`) and support-ticket workload (`ticketdesk`) for CSAI 302. This repository currently holds scaffolding for Milestones M1 and M2; engine logic is not built yet.
 
