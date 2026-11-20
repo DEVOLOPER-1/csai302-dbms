@@ -20,7 +20,7 @@ class DiskManager:
         self.file = open(file_path, mode)
 
         self.num_pages = self.file_path.stat().st_size // self.page_size
-        if mode == "r+b" and self.num_pages == 0:
+        if mode == "r+b" and self.file_path.stat().st_size % self.page_size != 0:
             raise StorageError("when opening an existing file, the file size is not a multiple of page_size")
         self.pages_read: int = 0
         self.pages_written: int = 0
@@ -38,7 +38,7 @@ class DiskManager:
 
     def write_page(self, page_id: PageId, data: bytes) -> None:
         """Write a single fixed-size page to disk."""
-        if data != self.page_size:
+        if len(data) != self.page_size:
             raise StorageError("data size does not match page size")
         if page_id >=self.num_pages or page_id<0:
             raise StorageError(f"page_id {page_id} is out of range")
@@ -71,7 +71,9 @@ class DiskManager:
         self.file.close()
 
     def __enter__(self):
+        """Context manager entry point."""
         return self
 
     def __exit__(self, exc_type, exc_value, traceback):
+        """Context manager exit point."""
         self.close()
