@@ -16,11 +16,13 @@ class DiskManager:
         self.file_path = file_path
         self.page_size = page_size
         mode = "r+b" if os.path.exists(file_path) else "w+b"
-        self.file = open(file_path, mode)
+        self.file = open(file_path, mode)  # noqa: SIM115 -- DiskManager owns its lifetime.
 
         self.num_pages = self.file_path.stat().st_size // self.page_size
         if mode == "r+b" and self.file_path.stat().st_size % self.page_size != 0:
-            raise StorageError("when opening an existing file, the file size is not a multiple of page_size")
+            raise StorageError(
+                "when opening an existing file, the file size is not a multiple of page_size"
+            )
         self.pages_read: int = 0
         self.pages_written: int = 0
 

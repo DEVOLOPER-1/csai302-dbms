@@ -77,7 +77,8 @@ class SlottedPage:
 
         page_size = len(raw_bytes)
         directory_end = HEADER_SIZE + header.slot_count * SLOT_ENTRY_SIZE
-        if directory_end > page_size or header.free_space_offset < directory_end or header.free_space_offset > page_size:
+        if (directory_end > page_size or header.free_space_offset < directory_end
+                or header.free_space_offset > page_size):
             raise PageCorruptedError(
                 f"Page {page_id} header offsets out of bounds"
             )

@@ -180,7 +180,8 @@ class TestSlottedPage:
             sid = page.insert_slot(record)
             inserted_records.append((sid, record))
 
-        # 4096 - 20 (header) = 4076 usable bytes; 4076 // 104 = 39 records (4056 bytes used, 20 bytes free)
+        # 4096 - 20 (header) = 4076 usable bytes; 4076 // 104 = 39 records
+        # (4056 bytes used, 20 bytes free)
         assert len(inserted_records) == (4096 - HEADER_SIZE) // (
             len(record) + SLOT_ENTRY_SIZE
         )
