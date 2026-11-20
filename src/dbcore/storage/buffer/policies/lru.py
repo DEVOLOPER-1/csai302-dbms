@@ -1,36 +1,48 @@
-"""Least-Recently-Used (LRU) buffer replacement policy stub (Milestone M1)."""
+"""Least-Recently-Used (LRU) buffer replacement policy (Milestone M1)."""
 
 from __future__ import annotations
+
+from collections import OrderedDict
 
 from dbcore.types import PageId
 
 
 class LRUPolicy:
-    """LRU replacement policy matching ReplacementPolicy (Milestone M1, not built yet)."""
+    """Evict the least recently used page that is not pinned."""
 
     def __init__(self, capacity: int) -> None:
         self.capacity = capacity
+        self._unpinned: OrderedDict[PageId, None] = OrderedDict()
+        self._pinned: set[PageId] = set()
 
     def record_access(self, page_id: PageId) -> None:
-        """Record an access to move the page to most-recently-used position."""
-        raise NotImplementedError("M1 LRU policy not built yet")
+        """Move an unpinned page to the most-recently-used position."""
+        if page_id not in self._pinned:
+            self._unpinned[page_id] = None
+            self._unpinned.move_to_end(page_id)
 
     def pin(self, page_id: PageId) -> None:
-        """Pin a page to prevent eviction."""
-        raise NotImplementedError("M1 LRU policy not built yet")
+        """Exclude a pinned page from the eviction candidates."""
+        self._pinned.add(page_id)
+        self._unpinned.pop(page_id, None)
 
     def unpin(self, page_id: PageId) -> None:
-        """Unpin a page so it becomes eligible for eviction."""
-        raise NotImplementedError("M1 LRU policy not built yet")
+        """Make the page evictable at the most-recently-used position."""
+        self._pinned.discard(page_id)
+        self._unpinned[page_id] = None
+        self._unpinned.move_to_end(page_id)
 
     def evict(self) -> PageId | None:
-        """Evict the least-recently-used unpinned page."""
-        raise NotImplementedError("M1 LRU policy not built yet")
+        """Remove and return the oldest evictable page, if any."""
+        if not self._unpinned:
+            return None
+        return self._unpinned.popitem(last=False)[0]
 
     def remove(self, page_id: PageId) -> None:
-        """Remove a page from policy tracking."""
-        raise NotImplementedError("M1 LRU policy not built yet")
+        """Forget a page, whether it is pinned or unpinned."""
+        self._pinned.discard(page_id)
+        self._unpinned.pop(page_id, None)
 
     def size(self) -> int:
-        """Return the count of tracked unpinned pages."""
-        raise NotImplementedError("M1 LRU policy not built yet")
+        """Count pages currently eligible for eviction."""
+        return len(self._unpinned)
