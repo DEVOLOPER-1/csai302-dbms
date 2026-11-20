@@ -26,7 +26,7 @@ class TestDiskManager:
         for i in range(5):
             pid = dm.allocate_page()
             assert pid == PageId(i)
-            payload = f"page-{i}-header:".encode("utf-8") + bytes([i + 1]) * (
+            payload = f"page-{i}-header:".encode() + bytes([i + 1]) * (
                 page_size - len(f"page-{i}-header:")
             )
             dm.write_page(pid, payload)

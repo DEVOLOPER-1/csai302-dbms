@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
-from dbcore.errors import StorageError, PageCorruptedError
-from dbcore.types import PageId, SlotId
-
 import struct
 import zlib
+from dataclasses import dataclass
+
+from dbcore.errors import PageCorruptedError, StorageError
+from dbcore.types import PageId, SlotId
 
 MAGIC = b"DBP1"
 HEADER_STRUCT = struct.Struct("<4sIIII")
