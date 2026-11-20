@@ -182,9 +182,7 @@ class TestSlottedPage:
 
         # 4096 - 20 (header) = 4076 usable bytes; 4076 // 104 = 39 records
         # (4056 bytes used, 20 bytes free)
-        assert len(inserted_records) == (4096 - HEADER_SIZE) // (
-            len(record) + SLOT_ENTRY_SIZE
-        )
+        assert len(inserted_records) == (4096 - HEADER_SIZE) // (len(record) + SLOT_ENTRY_SIZE)
         assert page.free_space < len(record) + SLOT_ENTRY_SIZE
 
         # Next insert must fail with StorageError
@@ -199,17 +197,15 @@ class TestSlottedPage:
     @pytest.mark.parametrize(
         "corrupt_index",
         [
-            0,     # Magic bytes ('DBP1')
-            4,     # page_id field in header
-            16,    # Stored CRC32 checksum field in header
-            20,    # First slot directory entry
+            0,  # Magic bytes ('DBP1')
+            4,  # page_id field in header
+            16,  # Stored CRC32 checksum field in header
+            20,  # First slot directory entry
             2048,  # Unallocated middle gap
             4090,  # Stored record payload bytes near end of page
         ],
     )
-    def test_corruption_detection_raises_page_corrupted_error(
-        self, corrupt_index: int
-    ) -> None:
+    def test_corruption_detection_raises_page_corrupted_error(self, corrupt_index: int) -> None:
         """Flipping any single byte in serialized page bytes raises PageCorruptedError."""
         page = SlottedPage(PageId(3), page_size=4096)
         page.insert_slot(b"important record payload")

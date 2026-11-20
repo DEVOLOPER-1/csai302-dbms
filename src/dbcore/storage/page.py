@@ -13,8 +13,8 @@ MAGIC = b"DBP1"
 HEADER_STRUCT = struct.Struct("<4sIIII")
 SLOT_STRUCT = struct.Struct("<HH")
 
-HEADER_SIZE = HEADER_STRUCT.size          # 20 bytes
-SLOT_ENTRY_SIZE = SLOT_STRUCT.size      # 4 bytes
+HEADER_SIZE = HEADER_STRUCT.size  # 20 bytes
+SLOT_ENTRY_SIZE = SLOT_STRUCT.size  # 4 bytes
 
 
 @dataclass(frozen=True)
@@ -37,7 +37,6 @@ class SlottedPage:
         self.free_space_offset = page_size
         self._buffer = bytearray(page_size)
 
-
     @classmethod
     def read(cls, raw_bytes: bytes) -> SlottedPage:
         """Deserialize a slotted page from raw page bytes."""
@@ -46,20 +45,16 @@ class SlottedPage:
                 f"Page buffer too small ({len(raw_bytes)} bytes) to contain header"
             )
 
-        magic, page_id, slot_count, free_space_offset, stored_checksum = (
-            HEADER_STRUCT.unpack_from(raw_bytes, 0)
+        magic, page_id, slot_count, free_space_offset, stored_checksum = HEADER_STRUCT.unpack_from(
+            raw_bytes, 0
         )
 
         if magic != MAGIC:
-            raise PageCorruptedError(
-                f"Invalid page magic bytes: expected {MAGIC!r}, got {magic!r}"
-            )
+            raise PageCorruptedError(f"Invalid page magic bytes: expected {MAGIC!r}, got {magic!r}")
 
         # Verify CRC32 over the page with the checksum field (bytes 16..20) zeroed
         verify_buf = bytearray(raw_bytes)
-        HEADER_STRUCT.pack_into(
-            verify_buf, 0, magic, page_id, slot_count, free_space_offset, 0
-        )
+        HEADER_STRUCT.pack_into(verify_buf, 0, magic, page_id, slot_count, free_space_offset, 0)
         computed_checksum = zlib.crc32(verify_buf) & 0xFFFFFFFF
 
         if computed_checksum != stored_checksum:
@@ -77,11 +72,12 @@ class SlottedPage:
 
         page_size = len(raw_bytes)
         directory_end = HEADER_SIZE + header.slot_count * SLOT_ENTRY_SIZE
-        if (directory_end > page_size or header.free_space_offset < directory_end
-                or header.free_space_offset > page_size):
-            raise PageCorruptedError(
-                f"Page {page_id} header offsets out of bounds"
-            )
+        if (
+            directory_end > page_size
+            or header.free_space_offset < directory_end
+            or header.free_space_offset > page_size
+        ):
+            raise PageCorruptedError(f"Page {page_id} header offsets out of bounds")
 
         slots: list[tuple[int, int]] = []
         for i in range(header.slot_count):
@@ -142,8 +138,8 @@ class SlottedPage:
         if not self.has_space(record_bytes):
             raise StorageError("Page out of free space")
         new_offset = self.free_space_offset - len(record_bytes)
-        self._buffer[new_offset: self.free_space_offset] = record_bytes
-        self.slots.append( (new_offset, len(record_bytes)) )
+        self._buffer[new_offset : self.free_space_offset] = record_bytes
+        self.slots.append((new_offset, len(record_bytes)))
 
         self.free_space_offset = new_offset
         return SlotId(len(self.slots) - 1)
@@ -155,7 +151,7 @@ class SlottedPage:
         offset, length = self.slots[slot_id]
         if length == 0:
             raise StorageError(f"Slot {slot_id} has been deleted")
-        return bytes(self._buffer[offset: offset + length])
+        return bytes(self._buffer[offset : offset + length])
 
     @property
     def free_space(self) -> int:
@@ -171,5 +167,5 @@ class SlottedPage:
         if slot_id < 0 or slot_id >= len(self.slots):
             raise StorageError("Invalid slot identifier")
         offset, length = self.slots[slot_id]
-        self._buffer[offset: offset + length] = b'\x00' * length
+        self._buffer[offset : offset + length] = b"\x00" * length
         self.slots[slot_id] = (0, 0)

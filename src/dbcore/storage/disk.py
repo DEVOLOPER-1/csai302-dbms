@@ -28,7 +28,7 @@ class DiskManager:
 
     def read_page(self, page_id: PageId) -> bytes:
         """Read a single fixed-size page from disk."""
-        if page_id >=self.num_pages or page_id<0:
+        if page_id >= self.num_pages or page_id < 0:
             raise StorageError(f"page_id {page_id} is out of range")
 
         self.file.seek(page_id * self.page_size)
@@ -41,7 +41,7 @@ class DiskManager:
         """Write a single fixed-size page to disk."""
         if len(data) != self.page_size:
             raise StorageError("data size does not match page size")
-        if page_id >=self.num_pages or page_id<0:
+        if page_id >= self.num_pages or page_id < 0:
             raise StorageError(f"page_id {page_id} is out of range")
 
         self.file.seek(page_id * self.page_size)
