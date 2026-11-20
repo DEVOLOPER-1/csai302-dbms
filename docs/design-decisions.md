@@ -34,6 +34,34 @@ All dependencies declared in `pyproject.toml`:
 
 M1 and M2 storage and indexing implementations in `src/dbcore/` remain standard-library only; `sqlalchemy` and `alembic` will be exercised starting in M3.
 
+## M2 index selection rule
+
+`dbcore.indexing.selector.IndexSelector` deterministically chooses between `BPlusTreeIndex` (`"bptree"`) and `LSMTreeIndex` (`"lsm"`) without coupling `dbcore` to application schemas. When workload traits overlap, rules evaluate in strict precedence order:
+
+1. Range-scan priority: If `workload == WorkloadHint.RANGE_SCAN` or `range_queries_required=True`, select `"bptree"` so sequential leaf-sibling scans avoid multi-SSTable merge sorting.
+2. Append and write-heavy ingestion: Otherwise, if `workload == WorkloadHint.WRITE_HEAVY`, `append_only=True`, or `write_ratio >= 0.6`, select `"lsm"` so sequential MemTable and SSTable flushes avoid random page splits.
+3. Read-heavy and mixed default: Otherwise (`READ_HEAVY`, `MIXED`, or `write_ratio < 0.6`), select `"bptree"` for bounded $O(\log_B N)$ point lookups and predictable latency without background compaction.
+
+### Decision matrix
+
+| Workload input | Chosen index | Rationale |
+| --- | --- | --- |
+| `READ_HEAVY` / `write_ratio < 0.6` | `"bptree"` | Single root-to-leaf path bounds point-lookup latency without SSTable fan-out. |
+| `RANGE_SCAN` / `range_queries_required=True` | `"bptree"` | Linked leaf pages support sequential range scans without merge-sorting runs. |
+| `WRITE_HEAVY` (`range_queries_required=False`) | `"lsm"` | Sequential MemTable appends and immutable SSTable flushes maximize write throughput. |
+| `append_only=True` (`range_queries_required=False`) | `"lsm"` | Pure append streams avoid in-place updates and random B+ Tree page splits. |
+| `MIXED` (`range_queries_required=False`) | `"bptree"` | Balanced read/write access avoids compaction-induced read tail latency. |
+
+### Conceptual mapping to the EVA workload
+
+| Access archetype | `ticketdesk` tables | Selector signals | Chosen index |
+| --- | --- | --- | --- |
+| Key and time-range queries | `tickets` | `RANGE_SCAN` / `range_queries_required=True` (`created_at`) | `"bptree"` |
+| Mutable point-lookup records | `ticket_labels`, `customers`, `kb_documents` | `READ_HEAVY` or `MIXED`, `append_only=False` (in-place updates) | `"bptree"` |
+| Append-only triage audit logs | `ticket_events`, `agent_actions` | `WRITE_HEAVY` / `append_only=True`, `range_queries_required=False` | `"lsm"` |
+
+Consistent with `docs/project-idea.md`, this rule serves as our M2 analytical baseline and will be validated experimentally in M2 benchmarks (`#11`) across lookup latency, insert throughput, and index size at scales exceeding buffer-pool and MemTable capacity.
+
 ## Open questions for the instructor
 
 1. Which third-party libraries are permitted for M2-M5, specifically confirming `sqlalchemy` and `alembic` for the M3 ORM/migrations layer, `numpy` or `pyarrow` for M3 vectorized execution, and `cryptography` or standard-library hashing for the M2 encryption hook?
