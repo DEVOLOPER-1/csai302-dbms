@@ -1,0 +1,70 @@
+{
+  "name": "m1_layout_proj1_scan_row",
+  "dataset_source": "data/samples/tickets.csv",
+  "dataset_size": 3000,
+  "config": {
+    "suite": "B_storage_layout",
+    "workload": "projected_scan_1col",
+    "layout": "row",
+    "columns_projected": 1,
+    "projected_column_names": [
+      "product"
+    ],
+    "total_columns": 9,
+    "buffer_pool_pages": 256,
+    "total_pages": 108,
+    "db_file_bytes": 442368,
+    "cache_hits": 0,
+    "cache_misses": 108,
+    "hit_ratio": 0.0,
+    "pages_read": 108,
+    "pages_written": 0
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m1_storage_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    18.5232,
+    19.9174,
+    16.9049,
+    17.9167,
+    19.9083
+  ],
+  "mean_ms": 18.6341,
+  "stdev_ms": 1.3026,
+  "median_ms": 18.5232,
+  "p95_ms": 19.9156,
+  "throughput_ops_per_sec": 160995.16,
+  "correctness": [
+    {
+      "name": "projected_scan_1col_ground_truth",
+      "passed": true,
+      "detail": "scanned 3000 rows projecting ['product']"
+    },
+    {
+      "name": "row_vs_column_parity",
+      "passed": true,
+      "detail": "RowLayout and ColumnLayout projected 1-col scans are identical"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-44-generic",
+    "machine": "x86_64",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "cpu_count": 24,
+    "total_ram_bytes": 32787681280,
+    "python_version": "3.14.4",
+    "git_commit": "3c5ad4c",
+    "timestamp_utc": "2026-11-21T19:55:48.064299+00:00"
+  }
+}
