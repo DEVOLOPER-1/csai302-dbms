@@ -196,7 +196,8 @@ class SSTable:
         while lo <= hi:
             mid = (lo + hi) // 2
             mid_key, mid_offset = self.meta.sparse_index[mid]
-            if compare_keys(mid_key, target) <= 0:
+            # Start strictly before the target so a duplicate run is never skipped.
+            if compare_keys(mid_key, target) < 0:
                 best = mid_offset
                 lo = mid + 1
             else:
