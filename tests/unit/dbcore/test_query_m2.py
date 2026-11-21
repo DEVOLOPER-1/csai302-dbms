@@ -12,7 +12,7 @@ from hypothesis import strategies as st
 from dbcore.catalog import ColumnDef, TableSchema
 from dbcore.errors import CatalogError, QuerySyntaxError
 from dbcore.query import ExecutionStats, ParsedQuery, QueryExecutor
-from dbcore.storage.table import TableStore
+from dbcore.storage import TableStore
 from dbcore.types import ColumnType, PageId, Record, RecordId, SlotId, Value, WorkloadHint
 
 SCHEMA = TableSchema(
