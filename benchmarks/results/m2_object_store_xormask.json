@@ -1,0 +1,59 @@
+{
+  "name": "m2_object_store_xormask",
+  "dataset_source": "data/samples/kb_articles.jsonl",
+  "dataset_size": 160,
+  "config": {
+    "suite": "4_object_and_encryption",
+    "target": "ObjectStore",
+    "hook": "xormask",
+    "articles": 160,
+    "total_blob_bytes": 27477
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m2_indexing_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    276.1234,
+    274.9908,
+    233.1283,
+    218.0953,
+    233.3358
+  ],
+  "mean_ms": 247.1347,
+  "stdev_ms": 26.6748,
+  "median_ms": 233.3358,
+  "p95_ms": 275.8969,
+  "throughput_ops_per_sec": 1294.84,
+  "correctness": [
+    {
+      "name": "kb_articles_roundtrip",
+      "passed": true,
+      "detail": "put+get verified for 160 KB articles"
+    },
+    {
+      "name": "ciphertext_transformation",
+      "passed": true,
+      "detail": "masked blob bytes differ from plaintext on disk"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-44-generic",
+    "machine": "x86_64",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "cpu_count": 24,
+    "total_ram_bytes": 32787681280,
+    "python_version": "3.14.4",
+    "git_commit": "9542dc3",
+    "timestamp_utc": "2026-11-21T20:07:10.172852+00:00"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "name": "m2_disk_encryption_noop",
+  "dataset_source": "deterministic 256 x 4096B pages",
+  "dataset_size": 256,
+  "config": {
+    "suite": "4_object_and_encryption",
+    "target": "DiskManager",
+    "hook": "noop",
+    "pages": 256,
+    "page_size": 4096,
+    "pages_written": 256,
+    "pages_read": 256,
+    "db_file_bytes": 1048576
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m2_indexing_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    3.1325,
+    2.9827,
+    2.8217,
+    3.2711,
+    3.0467
+  ],
+  "mean_ms": 3.0509,
+  "stdev_ms": 0.1676,
+  "median_ms": 3.0467,
+  "p95_ms": 3.2434,
+  "throughput_ops_per_sec": 167817.13,
+  "correctness": [
+    {
+      "name": "disk_pages_roundtrip",
+      "passed": true,
+      "detail": "wrote & read 256 x 4096B pages"
+    },
+    {
+      "name": "ciphertext_transformation",
+      "passed": true,
+      "detail": "NoOp hook preserves plaintext page bytes"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-44-generic",
+    "machine": "x86_64",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "cpu_count": 24,
+    "total_ram_bytes": 32787681280,
+    "python_version": "3.14.4",
+    "git_commit": "9542dc3",
+    "timestamp_utc": "2026-11-21T20:07:10.199700+00:00"
+  }
+}

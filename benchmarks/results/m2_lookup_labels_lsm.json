@@ -1,0 +1,63 @@
+{
+  "name": "m2_lookup_labels_lsm",
+  "dataset_source": "data/samples/tickets.csv (3,000) + data/samples/tickets_labeled.csv (900)",
+  "dataset_size": 3900,
+  "config": {
+    "suite": "2_lookup_vs_scan",
+    "query_kind": "point_lookup_ticket_labels",
+    "access_path": "lsm",
+    "execution_mode": "direct_index_table_store",
+    "table": "ticket_labels",
+    "predicate_column": "ticket_id",
+    "queries_per_run": 50,
+    "buffer_pool_pages": 64,
+    "sstable_count": 4
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m2_indexing_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    47.0378,
+    47.7606,
+    51.1147,
+    53.6987,
+    49.4803
+  ],
+  "mean_ms": 49.8184,
+  "stdev_ms": 2.6841,
+  "median_ms": 49.4803,
+  "p95_ms": 53.1819,
+  "throughput_ops_per_sec": 1003.64,
+  "correctness": [
+    {
+      "name": "labels_point_lookup_parity",
+      "passed": true,
+      "detail": "verified 50 point queries on ticket_labels.ticket_id"
+    },
+    {
+      "name": "index_selector_read_heavy_bptree",
+      "passed": true,
+      "detail": "IndexSelector(READ_HEAVY) == 'bptree'"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-44-generic",
+    "machine": "x86_64",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "cpu_count": 24,
+    "total_ram_bytes": 32787681280,
+    "python_version": "3.14.4",
+    "git_commit": "9542dc3",
+    "timestamp_utc": "2026-11-21T20:06:45.608671+00:00"
+  }
+}

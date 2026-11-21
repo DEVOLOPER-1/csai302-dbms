@@ -1,0 +1,65 @@
+{
+  "name": "m2_build_bptree_tickets",
+  "dataset_source": "data/samples/tickets.csv",
+  "dataset_size": 3000,
+  "config": {
+    "suite": "1_build_cost",
+    "index_type": "bptree",
+    "compacted": false,
+    "order": 64,
+    "buffer_pool_pages": 64,
+    "indexed_column": "tickets.ticket_id",
+    "entries": 3000,
+    "disk_size_bytes": 397355,
+    "tree_height": 3,
+    "pages_read": 9,
+    "pages_written": 97
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m2_indexing_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    788.4919,
+    786.6252,
+    792.6779,
+    964.3667,
+    987.6989
+  ],
+  "mean_ms": 863.9721,
+  "stdev_ms": 102.6524,
+  "median_ms": 792.6779,
+  "p95_ms": 983.0325,
+  "throughput_ops_per_sec": 3472.33,
+  "correctness": [
+    {
+      "name": "bptree_build_all_3000_verified",
+      "passed": true,
+      "detail": "verified 3,000 keys pre-check + 20 spot keys"
+    },
+    {
+      "name": "bptree_footprint_recorded",
+      "passed": true,
+      "detail": "disk_size_bytes=397355, tree_height=3"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-44-generic",
+    "machine": "x86_64",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "cpu_count": 24,
+    "total_ram_bytes": 32787681280,
+    "python_version": "3.14.4",
+    "git_commit": "9542dc3",
+    "timestamp_utc": "2026-11-21T20:06:30.912055+00:00"
+  }
+}
