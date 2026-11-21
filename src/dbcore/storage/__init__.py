@@ -7,6 +7,7 @@ from dbcore.storage.disk import DiskManager
 from dbcore.storage.layouts import ColumnLayout, Layout, RowLayout
 from dbcore.storage.objects import ObjectStore
 from dbcore.storage.page import PageHeader, SlottedPage
+from dbcore.storage.table import TableStore
 
 __all__ = [
     "BufferPool",
@@ -17,4 +18,5 @@ __all__ = [
     "PageHeader",
     "RowLayout",
     "SlottedPage",
+    "TableStore",
 ]
