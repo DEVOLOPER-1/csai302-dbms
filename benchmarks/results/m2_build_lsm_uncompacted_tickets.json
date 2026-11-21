@@ -1,0 +1,63 @@
+{
+  "name": "m2_build_lsm_uncompacted_tickets",
+  "dataset_source": "data/samples/tickets.csv",
+  "dataset_size": 3000,
+  "config": {
+    "suite": "1_build_cost",
+    "index_type": "lsm",
+    "compacted": false,
+    "memtable_limit": 512,
+    "compaction_threshold": 16,
+    "indexed_column": "tickets.ticket_id",
+    "entries": 3000,
+    "disk_size_bytes": 108118,
+    "sstable_count": 6
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m2_indexing_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    26.5231,
+    22.5681,
+    27.4557,
+    24.476,
+    22.3752
+  ],
+  "mean_ms": 24.6796,
+  "stdev_ms": 2.2867,
+  "median_ms": 24.476,
+  "p95_ms": 27.2692,
+  "throughput_ops_per_sec": 121557.79,
+  "correctness": [
+    {
+      "name": "lsm_uncompacted_build_verified",
+      "passed": true,
+      "detail": "verified 3,000 keys pre-check + 20 spot keys"
+    },
+    {
+      "name": "lsm_uncompacted_sstables_present",
+      "passed": true,
+      "detail": "disk_size_bytes=108118, sstable_count=6"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-44-generic",
+    "machine": "x86_64",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "cpu_count": 24,
+    "total_ram_bytes": 32787681280,
+    "python_version": "3.14.4",
+    "git_commit": "9542dc3",
+    "timestamp_utc": "2026-11-21T20:06:31.067336+00:00"
+  }
+}

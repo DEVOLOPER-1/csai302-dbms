@@ -1,0 +1,62 @@
+{
+  "name": "m2_disk_encryption_xormask",
+  "dataset_source": "deterministic 256 x 4096B pages",
+  "dataset_size": 256,
+  "config": {
+    "suite": "4_object_and_encryption",
+    "target": "DiskManager",
+    "hook": "xormask",
+    "pages": 256,
+    "page_size": 4096,
+    "pages_written": 256,
+    "pages_read": 256,
+    "db_file_bytes": 1048576
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m2_indexing_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    226.1421,
+    218.8932,
+    209.8737,
+    249.6713,
+    234.2091
+  ],
+  "mean_ms": 227.7579,
+  "stdev_ms": 15.1893,
+  "median_ms": 226.1421,
+  "p95_ms": 246.5789,
+  "throughput_ops_per_sec": 2248.0,
+  "correctness": [
+    {
+      "name": "disk_pages_roundtrip",
+      "passed": true,
+      "detail": "wrote & read 256 x 4096B pages"
+    },
+    {
+      "name": "ciphertext_transformation",
+      "passed": true,
+      "detail": "on-disk page bytes differ from plaintext"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-44-generic",
+    "machine": "x86_64",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "cpu_count": 24,
+    "total_ram_bytes": 32787681280,
+    "python_version": "3.14.4",
+    "git_commit": "9542dc3",
+    "timestamp_utc": "2026-11-21T20:07:11.527678+00:00"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "name": "m2_lookup_point_full_scan",
+  "dataset_source": "data/samples/tickets.csv",
+  "dataset_size": 3000,
+  "config": {
+    "suite": "2_lookup_vs_scan",
+    "query_kind": "point_lookup_tickets",
+    "access_path": "full_scan",
+    "execution_mode": "direct_index_table_store",
+    "table": "tickets",
+    "predicate_column": "ticket_id",
+    "queries_per_run": 50,
+    "buffer_pool_pages": 64,
+    "sstable_count": 0
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m2_indexing_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    803.72,
+    749.7267,
+    762.0297,
+    719.9931,
+    956.5684
+  ],
+  "mean_ms": 798.4076,
+  "stdev_ms": 93.3877,
+  "median_ms": 762.0297,
+  "p95_ms": 925.9987,
+  "throughput_ops_per_sec": 62.62,
+  "correctness": [
+    {
+      "name": "point_lookup_parity",
+      "passed": true,
+      "detail": "verified 50 point queries on tickets.ticket_id"
+    },
+    {
+      "name": "index_selector_read_heavy_bptree",
+      "passed": true,
+      "detail": "IndexSelector(READ_HEAVY) == 'bptree'"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-44-generic",
+    "machine": "x86_64",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "cpu_count": 24,
+    "total_ram_bytes": 32787681280,
+    "python_version": "3.14.4",
+    "git_commit": "9542dc3",
+    "timestamp_utc": "2026-11-21T20:06:38.267274+00:00"
+  }
+}

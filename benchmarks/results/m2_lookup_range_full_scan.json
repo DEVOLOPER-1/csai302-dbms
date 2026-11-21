@@ -1,0 +1,63 @@
+{
+  "name": "m2_lookup_range_full_scan",
+  "dataset_source": "data/samples/tickets.csv",
+  "dataset_size": 3000,
+  "config": {
+    "suite": "2_lookup_vs_scan",
+    "query_kind": "range_scan_tickets_created_at",
+    "access_path": "full_scan",
+    "execution_mode": "direct_index_table_store",
+    "table": "tickets",
+    "predicate_column": "created_at",
+    "queries_per_run": 20,
+    "buffer_pool_pages": 64,
+    "sstable_count": 0
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m2_indexing_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    370.1233,
+    319.6515,
+    278.7168,
+    304.937,
+    315.4927
+  ],
+  "mean_ms": 317.7843,
+  "stdev_ms": 33.3145,
+  "median_ms": 315.4927,
+  "p95_ms": 360.0289,
+  "throughput_ops_per_sec": 62.94,
+  "correctness": [
+    {
+      "name": "range_scan_parity",
+      "passed": true,
+      "detail": "verified 20 created_at range windows (exact parity)"
+    },
+    {
+      "name": "index_selector_range_scan_bptree",
+      "passed": true,
+      "detail": "IndexSelector(RANGE_SCAN) == 'bptree'"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-44-generic",
+    "machine": "x86_64",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "cpu_count": 24,
+    "total_ram_bytes": 32787681280,
+    "python_version": "3.14.4",
+    "git_commit": "9542dc3",
+    "timestamp_utc": "2026-11-21T20:06:40.542699+00:00"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "name": "m2_workload_read_heavy_bptree",
+  "dataset_source": "data/samples/tickets.csv (3,000) + data/samples/tickets_labeled.csv (900) + deterministic ticket_events stream (2,000)",
+  "dataset_size": 3500,
+  "config": {
+    "suite": "3_mixed_workload",
+    "workload": "read_heavy",
+    "index_type": "bptree",
+    "read_ratio": 0.8,
+    "write_ratio": 0.2,
+    "read_ops": 2000,
+    "write_ops": 500,
+    "order": 64,
+    "buffer_pool_pages": 32,
+    "selector_recommended_index": "bptree",
+    "final_disk_size_bytes": 458795,
+    "pages_read": 1284,
+    "pages_written": 20
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m2_indexing_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    450.6975,
+    429.0234,
+    428.5419,
+    413.97,
+    468.9974
+  ],
+  "mean_ms": 438.246,
+  "stdev_ms": 21.6173,
+  "median_ms": 429.0234,
+  "p95_ms": 465.3374,
+  "throughput_ops_per_sec": 5704.56,
+  "correctness": [
+    {
+      "name": "mixed_search_and_post_insert_parity",
+      "passed": true,
+      "detail": "2000 searches (0 mismatches), 500 inserts, 25 post-flush checks"
+    },
+    {
+      "name": "index_selector_rules_verified",
+      "passed": true,
+      "detail": "IndexSelector recommended 'bptree' for read_heavy"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-44-generic",
+    "machine": "x86_64",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "cpu_count": 24,
+    "total_ram_bytes": 32787681280,
+    "python_version": "3.14.4",
+    "git_commit": "9542dc3",
+    "timestamp_utc": "2026-11-21T20:06:54.471593+00:00"
+  }
+}

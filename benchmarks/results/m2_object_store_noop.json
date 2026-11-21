@@ -1,0 +1,59 @@
+{
+  "name": "m2_object_store_noop",
+  "dataset_source": "data/samples/kb_articles.jsonl",
+  "dataset_size": 160,
+  "config": {
+    "suite": "4_object_and_encryption",
+    "target": "ObjectStore",
+    "hook": "noop",
+    "articles": 160,
+    "total_blob_bytes": 27477
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m2_indexing_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    293.747,
+    305.3662,
+    276.7429,
+    200.9553,
+    223.1759
+  ],
+  "mean_ms": 259.9975,
+  "stdev_ms": 45.6058,
+  "median_ms": 276.7429,
+  "p95_ms": 303.0424,
+  "throughput_ops_per_sec": 1230.78,
+  "correctness": [
+    {
+      "name": "kb_articles_roundtrip",
+      "passed": true,
+      "detail": "put+get verified for 160 KB articles"
+    },
+    {
+      "name": "ciphertext_transformation",
+      "passed": true,
+      "detail": "NoOp hook preserves plaintext bytes"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-44-generic",
+    "machine": "x86_64",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "cpu_count": 24,
+    "total_ram_bytes": 32787681280,
+    "python_version": "3.14.4",
+    "git_commit": "9542dc3",
+    "timestamp_utc": "2026-11-21T20:07:08.669299+00:00"
+  }
+}
