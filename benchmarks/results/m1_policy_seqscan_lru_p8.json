@@ -1,0 +1,69 @@
+{
+  "name": "m1_policy_seqscan_lru_p8",
+  "dataset_source": "data/samples/tickets.csv",
+  "dataset_size": 3000,
+  "config": {
+    "suite": "A_replacement_policy",
+    "workload": "sequential_scan",
+    "policy": "lru",
+    "layout": "row",
+    "buffer_pool_pages": 8,
+    "total_pages": 108,
+    "scan_passes": 3,
+    "rows_per_pass": 3000,
+    "db_file_bytes": 442368,
+    "cache_hits": 0,
+    "cache_misses": 324,
+    "hit_ratio": 0.0,
+    "evictions": 316,
+    "pages_read": 324,
+    "pages_written": 0
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m1_storage_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    90.8511,
+    87.837,
+    81.5548,
+    80.7734,
+    69.8272
+  ],
+  "mean_ms": 82.1687,
+  "stdev_ms": 8.0955,
+  "median_ms": 81.5548,
+  "p95_ms": 90.2483,
+  "throughput_ops_per_sec": 109530.76,
+  "correctness": [
+    {
+      "name": "sequential_scan_ground_truth",
+      "passed": true,
+      "detail": "scanned 9000 rows across 3 passes (0 pass mismatches)"
+    },
+    {
+      "name": "buffer_io_counters_consistent",
+      "passed": true,
+      "detail": "hits=0, misses=324, hit_ratio=0.0000, pages_read=324, evictions=316"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-44-generic",
+    "machine": "x86_64",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "cpu_count": 24,
+    "total_ram_bytes": 32787681280,
+    "python_version": "3.14.4",
+    "git_commit": "3c5ad4c",
+    "timestamp_utc": "2026-11-21T19:55:29.352458+00:00"
+  }
+}

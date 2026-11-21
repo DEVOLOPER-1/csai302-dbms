@@ -1,0 +1,70 @@
+{
+  "name": "m1_policy_skewed_lru_p32",
+  "dataset_source": "data/samples/tickets.csv",
+  "dataset_size": 3000,
+  "config": {
+    "suite": "A_replacement_policy",
+    "workload": "skewed_80_20",
+    "policy": "lru",
+    "layout": "row",
+    "buffer_pool_pages": 32,
+    "total_pages": 108,
+    "hot_pages": 22,
+    "cold_pages": 86,
+    "lookups": 2000,
+    "db_file_bytes": 442368,
+    "cache_hits": 1465,
+    "cache_misses": 535,
+    "hit_ratio": 0.7325,
+    "evictions": 503,
+    "pages_read": 535,
+    "pages_written": 0
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m1_storage_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    433.3853,
+    518.3369,
+    483.452,
+    435.5831,
+    498.8562
+  ],
+  "mean_ms": 473.9227,
+  "stdev_ms": 38.0733,
+  "median_ms": 483.452,
+  "p95_ms": 514.4408,
+  "throughput_ops_per_sec": 4220.1,
+  "correctness": [
+    {
+      "name": "skewed_lookup_ground_truth",
+      "passed": true,
+      "detail": "verified 2000 lookups (0 mismatches)"
+    },
+    {
+      "name": "buffer_io_counters_consistent",
+      "passed": true,
+      "detail": "hits=1465, misses=535, hit_ratio=0.7325, pages_read=535, evictions=503"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-44-generic",
+    "machine": "x86_64",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "cpu_count": 24,
+    "total_ram_bytes": 32787681280,
+    "python_version": "3.14.4",
+    "git_commit": "3c5ad4c",
+    "timestamp_utc": "2026-11-21T19:55:41.896069+00:00"
+  }
+}
