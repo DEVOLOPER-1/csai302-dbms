@@ -1,18 +1,18 @@
 # Design decisions
 
-The course brief requires settling seven implementation boundaries before writing large amounts of code. Unsettled topics are marked `Not decided` until confirmed with the instructor.
+The course brief requires settling seven implementation boundaries before writing large amounts of code. All seven boundaries for M1 through M6 (plus optional M7) are documented below.
 
 ## Implementation boundaries
 
 | Topic | Decision |
 | --- | --- |
 | Language and runtime | Python 3.14 (`requires-python = ">=3.14"`), pinned in `.python-version`, managed with `uv` and `uv.lock`. `dbcore` uses the Python standard library only in M1 and M2. For M3, the team chose SQLAlchemy (ORM layer) and Alembic (migrations) backed by a custom `dbcore` PEP 249 driver and SQLAlchemy dialect. |
-| Storage format | Not decided. `ticketdesk` uses CSV and JSONL (`data/samples/`) only for importing initial workload files; `dbcore` stores tables in custom binary pages under `.dbdata/`. |
-| Supported query subset | ORM layer and migrations decided: SQLAlchemy + Alembic routed through a custom `dbcore` PEP 249 (DB-API 2.0) driver and dialect into `dbcore` execution (no external database backend). Exact SQL-like grammar and JOIN scope: Not decided. |
-| TPC-H scope | Not decided. |
-| Transaction scope | Not decided. |
-| Distributed scope | Not decided. |
-| Measurement plan | Protocol decided from the course brief: 1 warm-up run followed by 5 measured runs via `benchmarks/harness.py`, reporting wall-clock ms, throughput, mean, standard deviation, median, p95 latency, environment metadata, and correctness checks. Specific dataset sizes and CLI flags are not decided. |
+| Storage format | `ticketdesk` uses CSV and JSONL (`data/samples/`) only for importing initial workload files; `dbcore` stores tables in custom 4 KiB CRC32-checked `SlottedPage` binary files and `catalog.json` under `.dbdata/`, binary blobs in `ObjectStore`, and float32 vectors in `VectorStore`. |
+| Supported query subset | M2 supports safe single-table `SELECT` (`=`, `BETWEEN`, range comparisons, `LIMIT`). M3 extends this to SQLAlchemy + Alembic via the custom `dbcore://` PEP 249 driver and adds `INNER JOIN`, `LEFT JOIN`, compound `WHERE` (`AND`/`OR`), `GROUP BY` aggregates (`COUNT`, `SUM`, `AVG`, `MIN`, `MAX`), `ORDER BY`, and `EXPLAIN`. |
+| TPC-H scope | Scale Factor `SF=0.01` (`150` customers, `1,500` orders, `6,000` lineitems) generated deterministically with `--seed 302` in `benchmarks/tpch.py`, evaluating declared queries Q1, Q3, and Q6 alongside EVA joins. |
+| Transaction scope | M4 implements MVCC supporting `READ_COMMITTED`, `REPEATABLE_READ`, and `SERIALIZABLE` isolation, Strict 2PL (`S`/`X` locks) with wait-for graph deadlock detection, and CRC32-checked WAL plus ARIES 3-phase crash recovery (Analysis, Redo, Undo with CLRs) verified under injected crashes before commit, after commit, and mid-recovery. |
+| Distributed scope | In-process multi-node cluster (`3` to `5` persistent `ClusterNode` directories) with `HashShardRouter` (`ticket_id`), `KeyShardRouter` (`channel`/`language`), primary-backup replication (`RF=3`), Raft consensus for leader election and quorum replication, durable Two-Phase Commit (2PC) across shards, and exact top-k cosine/Euclidean vector search baseline (`M5`), followed by optional IVF/HNSW ANN and hybrid search (`M7`). |
+| Measurement plan | 1 warm-up run followed by 5 measured runs via `benchmarks/harness.py` (`--seed 302`), reporting wall-clock ms, throughput, mean, standard deviation, median, p95 latency, hardware/OS metadata, and `CorrectnessCheck` assertions in `benchmarks/results/` with Marimo plots in `notebooks/`. |
 
 ## Declared dependencies
 

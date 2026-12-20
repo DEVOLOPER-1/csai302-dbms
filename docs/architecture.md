@@ -1,22 +1,23 @@
 # System architecture
 
-`csai302-dbms` separates the reusable database engine (`dbcore`) from the support-ticket demonstration workload (`ticketdesk`). At this stage, only M1 and M2 package skeletons exist as typed stubs and extension-point protocols.
+`csai302-dbms` separates the reusable database engine (`dbcore`) from the support-ticket demonstration workload (`ticketdesk`). Milestones M1 (storage) and M2 (indexing, objects, encryption hooks, and minimal indexed SQL) are completed on `main`, while M3 through M6 and optional Bonus M7 are planned and tracked as GitHub issues (`#24` through `#43`).
 
 ## Package layers and dependency rule
 
-- Application layer (`src/ticketdesk/`): defines the EVA support-ticket schemas (`schema.py`), CSV/JSONL KB loaders (`knowledge/`), and the placeholder HMAS-MoE triage agent (`agent/`). It imports `dbcore.catalog` and `dbcore.types` only.
-- Engine layer (`src/dbcore/`): implements storage, indexing, security hooks, and query execution independently of any domain. `dbcore` never imports `ticketdesk` or any third-party/embedded database library.
+- Application layer (`src/ticketdesk/`): defines the EVA support-ticket schemas (`schema.py`), planned SQLAlchemy ORM models (`models.py`), CSV/JSONL/embedding KB loaders (`knowledge/`), and the planned HMAS-MoE triage agent (`agent/`). It imports `dbcore` public APIs only.
+- Engine layer (`src/dbcore/`): implements storage, indexing, security hooks, query execution, planned transactions, planned distributed coordination, and planned vector search independently of any domain. `dbcore` never imports `ticketdesk` or any third-party or embedded database library.
 
 ## Milestone-to-package map
 
 | Milestone | Package or module | Status |
 | --- | --- | --- |
-| M1 Storage | `src/dbcore/storage/disk.py`, `page.py`, `buffer/`, `layouts/` | Scaffolded stubs; not built yet |
-| M2 Indexing and objects | `src/dbcore/storage/objects.py`, `src/dbcore/indexing/`, `security/`, `query/` | Scaffolded stubs; not built yet |
-| M3 Query processing | `dbcore.query` (vectorized SELECT, join algorithms, cost optimizer, custom PEP 249 driver, SQLAlchemy ORM dialect, Alembic migrations) | Planned; module not created yet |
-| M4 Transactions and recovery | `dbcore.tx` (MVCC, WAL, ARIES recovery, lock manager, deadlock detector) | Planned; module not created yet |
-| M5 Distributed and vector search | `dbcore.distributed`, `dbcore.vector` (sharding, Raft, 2PC, exact top-k) | Planned; module not created yet |
-| M6 Full integration | End-to-end `dbcore` + `ticketdesk.agent` workflow and CLI runner | Planned; module not created yet |
+| M1 Storage | `src/dbcore/storage/disk.py`, `page.py`, `buffer/`, `layouts/`, `table.py`, `catalog/` | Completed |
+| M2 Indexing and objects | `src/dbcore/storage/objects.py`, `src/dbcore/indexing/`, `security/`, `query/` | Completed |
+| M3 Query processing | `dbcore.dbapi`, `dbcore.sqlalchemy_dialect`, `dbcore.query` (`parser.py`, `vectorized.py`, `joins.py`, `stats.py`, `planner.py`, `explain.py`, `executor.py`), `ticketdesk.models` | Planned (`#24` to `#28`) |
+| M4 Transactions and recovery | `dbcore.tx` (`mvcc.py`, `wal.py`, `recovery.py`, `locks.py`) | Planned (`#29` to `#32`) |
+| M5 Distributed and exact vector | `dbcore.distributed` (`node.py`, `sharding.py`, `raft.py`, `twopc.py`), `dbcore.vector` (`store.py`, `exact.py`) | Planned (`#33` to `#37`) |
+| M6 Full integration | `ticketdesk.agent.triage`, `ticketdesk.knowledge`, `dbcore.cli`, formal report, and demo runbook | Planned (`#38` to `#41`) |
+| M7 (Bonus) Vector ANN and hybrid | `ticketdesk.knowledge.embeddings`, `dbcore.vector.ann`, `dbcore.query.hybrid` | Optional bonus (`#42` to `#43`) |
 
 ## Extension-point interfaces
 
@@ -72,7 +73,7 @@ class Index(Protocol):
     ) -> Iterator[tuple[Value, RecordId]]: ...
 ```
 
-## Planned data flow for M1 and M2
+## Data flow for M1 and M2 (implemented)
 
 In M1, records serialized through a `Layout` (`RowLayout` or `ColumnLayout`) are packed into `SlottedPage` byte arrays and cached in `BufferPool`. `BufferPool` delegates eviction decisions to a `ReplacementPolicy` (`LRUPolicy` or `FIFOPolicy`) and delegates physical file reads and writes to `DiskManager`, which persists page files under `.dbdata/`.
 

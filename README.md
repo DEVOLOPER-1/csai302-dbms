@@ -1,7 +1,7 @@
 # csai302-dbms
 [![CI](https://github.com/DEVOLOPER-1/csai302-dbms/actions/workflows/ci.yml/badge.svg)](https://github.com/DEVOLOPER-1/csai302-dbms/actions/workflows/ci.yml)
 
-Custom database management system (`dbcore`) and support-ticket workload (`ticketdesk`) for CSAI 302. This repository currently holds scaffolding for Milestones M1 and M2; engine logic is not built yet.
+Custom database management system (`dbcore`) and EVA customer-support triage workload (`ticketdesk`) for CSAI 302. Milestones M1 (storage engine) and M2 (indexing, objects, encryption hooks, and indexed SQL) are completed on `main`; Milestones M3 through M6 and optional Bonus M7 are planned and tracked in GitHub issues `#24` through `#43`.
 
 ## Quick start
 
@@ -19,17 +19,22 @@ uv run pytest
 ## Daily commands
 
 ```bash
-uv run pytest                                             # Run unit and boundary tests
+uv run pytest                                             # Run unit and integration tests
 uv run ruff check .                                       # Lint codebase
 uv run ruff format --check .                              # Check code formatting
 uv run ty check                                           # Static type check src/
+uv run python scripts/check_docs_style.py --strict        # Check markdown documentation style
+uv run python benchmarks/m1_storage_bench.py --seed 302   # Run M1 storage benchmarks (5 runs)
+uv run python benchmarks/m2_indexing_bench.py --seed 302  # Run M2 indexing benchmarks (5 runs)
 uv run marimo edit notebooks/01_explore_tickets.py        # Open data exploration notebook
+uv run marimo edit notebooks/02_m1_storage_benchmarks.py  # Open M1 benchmark results notebook
+uv run marimo edit notebooks/03_m2_indexing_benchmarks.py # Open M2 benchmark results notebook
 ```
 
 ## Where to start in the code
 
-- `src/dbcore/`: Custom DBMS engine (storage, buffer pool, layouts, indexing, security hooks, query execution). Never imports `ticketdesk` or external databases.
-- `src/ticketdesk/`: EVA support-ticket schemas, KB loaders, and planned triage agent acting as a client of `dbcore`.
+- `src/dbcore/`: Custom DBMS engine (storage, buffer pool, layouts, indexing, security hooks, query execution, plus planned M3 ORM/optimizer, M4 transactions, and M5 distributed/vector layers). Never imports `ticketdesk` or external databases.
+- `src/ticketdesk/`: EVA support-ticket schemas, KB loaders, and planned ORM models plus simulated HMAS-MoE triage agent acting as a client of `dbcore`.
 
 ## Documentation
 
@@ -39,7 +44,12 @@ uv run marimo edit notebooks/01_explore_tickets.py        # Open data exploratio
 - [Benchmarking protocol](docs/benchmarking.md)
 - [M1 storage milestone](docs/milestones/m1-storage.md)
 - [M2 indexing milestone](docs/milestones/m2-indexing.md)
+- [M3 query processing milestone](docs/milestones/m3-query-processing.md)
+- [M4 transactions and recovery milestone](docs/milestones/m4-transactions-recovery.md)
+- [M5 distributed and vector baseline milestone](docs/milestones/m5-distributed-vector.md)
+- [M6 integration and report milestone](docs/milestones/m6-integration-report.md)
+- [M7 optional bonus vector ANN milestone](docs/milestones/m7-bonus-vector-ann.md)
 
 ## Contributing and git workflow
 
-Create a short-lived branch off `main` for each feature, run `uv run pytest`, `uv run ruff check .`, and `uv run ty check`, and open a pull request. Use conventional commits (`chore:`, `docs:`, `feat:`, `fix:`, `test:`, `bench:`) and tag completed milestones `m1-final` through `m6-final`.
+Create a short-lived branch off `main` for each issue, run `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`, and `uv run ty check`, and open a pull request. Use conventional commits (`chore:`, `docs:`, `feat:`, `fix:`, `test:`, `bench:`) and tag completed milestones `m1-final` through `m6-final`.
