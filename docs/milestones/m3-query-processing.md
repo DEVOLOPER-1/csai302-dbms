@@ -1,0 +1,28 @@
+# Milestone 3: query processing engine
+
+Status: Planned.
+
+Internal deadline: end of Week 10. Rubric weight: 20 marks out of 100.
+
+## Requirements from the course brief
+
+- ORM-based API layer routed to the custom `dbcore` engine (`sqlalchemy` + `alembic` via a custom PEP 249 driver and SQLAlchemy dialect).
+- Secure parameterized query interface with no SQL injection.
+- Vectorized execution engine (`ColumnBatch`) for `SELECT`, filtering, projection, and aggregation.
+- Multiple join algorithms implemented and compared (Nested Loop Join, Hash Join, Sort-Merge Join).
+- Basic cost-based optimizer (`TableStats` + `CostModel`) and execution plan selection.
+- Query plan visualization (`EXPLAIN` ASCII tree and Mermaid diagram).
+- Declared subset of TPC-H benchmark queries (`SF=0.01`, Q1, Q3, Q6) with correctness checks, chosen plans, and measured runtime.
+
+## Checklist
+
+- [ ] (#24, `@mosherby10`) Implement PEP 249 driver in `src/dbcore/dbapi/`, custom `dbcore://` SQLAlchemy dialect in `src/dbcore/sqlalchemy_dialect/`, and EVA ORM models + Alembic smoke test in `src/ticketdesk/models.py` (3 marks).
+- [ ] (#25, `@HadySaeedcs`) Extend `src/dbcore/query/parser.py` (`JOIN`, multi-predicate `WHERE`, `GROUP BY`, aggregates, `ORDER BY`, `EXPLAIN`) and implement vectorized `ColumnBatch` operators in `src/dbcore/query/vectorized.py` (4 marks).
+- [ ] (#26, `@Mohamed0-0Mourad`) Implement `NestedLoopJoin`, `HashJoin`, and `SortMergeJoin` in `src/dbcore/query/joins.py` with Hypothesis property tests and EVA join parity checks (6 marks).
+- [ ] (#27, `@DEVOLOPER-1`) Implement `TableStats` (`src/dbcore/query/stats.py`), `CostBasedOptimizer` (`src/dbcore/query/planner.py`), ASCII/Mermaid visualizer (`src/dbcore/query/explain.py`), and `QueryExecutor` integration (5 marks).
+- [ ] (#28, `@Mohamed0-0Mourad`, `@DEVOLOPER-1`) Build TPC-H SF=0.01 loader (`benchmarks/tpch.py` for Q1, Q3, Q6), run 5-run `benchmarks/m3_query_bench.py`, and visualize results in `notebooks/04_m3_query_benchmarks.py` (2 marks).
+
+## Required evidence
+
+- Automated unit, Hypothesis, and integration tests proving SQL injection safety, vectorized vs row-at-a-time parity, 3-algorithm join parity, cost-based plan selection, and exact TPC-H Q1/Q3/Q6 correctness.
+- 5-run benchmark tables and Marimo charts reporting `SELECT` and `JOIN` execution times, Nested Loop vs Hash vs Sort-Merge comparisons, chosen `EXPLAIN` plans, and estimated vs measured query costs.

@@ -1,6 +1,6 @@
 # Milestone 2: advanced indexing system
 
-Status: In progress (M2 benchmarks complete; pending QueryExecutor PR #20 merge).
+Status: Completed.
 
 Internal deadline: end of Week 8. Rubric weight: 15 marks out of 100.
 
@@ -21,7 +21,7 @@ Internal deadline: end of Week 8. Rubric weight: 15 marks out of 100.
 - [x] Implement `BPlusTreeIndex` in `src/dbcore/indexing/bptree/` backed by `BufferPool`.
 - [x] Implement `LSMTreeIndex` in `src/dbcore/indexing/lsm/` with memtable, SSTable flush, and compaction.
 - [x] Implement and document `IndexSelector` rules in `src/dbcore/indexing/selector.py`.
-- [ ] Implement minimal SQL-like parser and indexed executor in `src/dbcore/query/` (pending PR #20 / Issue #10).
+- [x] Implement minimal SQL-like parser and indexed executor in `src/dbcore/query/`.
 - [x] Add unit, integration, and Hypothesis property tests for B+ Tree and LSM Tree behavior.
 - [x] Run M2 benchmarks using `benchmarks/harness.py` and save results in `benchmarks/results/`.
 
@@ -44,7 +44,7 @@ Command executed (`1` warm-up + `5` measured runs, `seed=302`, commit `9542dc3`)
 uv run python benchmarks/m2_indexing_bench.py --seed 302
 ```
 
-When `QueryExecutor` from Issue #10 lands on `main`, Suite 2 switches automatically from `direct_index_table_store` to parsed SQL `QueryExecutor` execution. Range windows in Suite 2 select lower bounds outside `tickets.csv` timestamps to avoid the duplicate-key sparse-seek issue documented in `sstable.py`.
+PR #20 (`QueryExecutor`, Issue #10) and PR #21 (the duplicate-key sparse-seek fix in `src/dbcore/indexing/lsm/sstable.py`) are merged on `main`. The committed `m2_*.json` measurements below were captured prior to PR #20 in `direct_index_table_store` mode (`seed=302`, commit `9542dc3`); re-running `benchmarks/m2_indexing_bench.py` on `main` automatically switches Suite 2 to parsed SQL `QueryExecutor` execution.
 
 ### Suite 1: index build cost and on-disk footprint (3,000 EVA tickets)
 
