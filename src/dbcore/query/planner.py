@@ -522,8 +522,8 @@ class CostBasedOptimizer:
         order_by_raw: tuple[Any, ...] = tuple(getattr(query, "order_by", ()) or ())
         order_keys = [
             (
-                _strip_table_prefix(getattr(spec, "column", spec[0])),
-                bool(getattr(spec, "descending", False)),
+                _strip_table_prefix(spec.column if hasattr(spec, "column") else spec[0]),
+                bool(spec.descending if hasattr(spec, "descending") else spec[1]),
             )
             for spec in order_by_raw
         ]
