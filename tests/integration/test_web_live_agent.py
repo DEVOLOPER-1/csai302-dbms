@@ -125,15 +125,28 @@ def test_live_engine_read_only_and_silent_mutation_emit_sse(tmp_path: Path) -> N
         assert len(tickets) == 1
 
         # Verify SSE events were emitted
-        events: list[str] = []
+        messages: list[dict] = []
         while not sub.empty():
-            events.append(sub.get_nowait()["event"])
+            messages.append(sub.get_nowait())
+        events = [msg["event"] for msg in messages]
         assert "query_started" in events
         assert "phase_started" in events
         assert "phase_complete" in events
         assert "db_mutation" in events
         assert "trace_complete" in events
-        assert engine.snapshot()["pool"]["wal_durable_lsn"] > 0
+
+        trace_completes = [msg["data"] for msg in messages if msg["event"] == "trace_complete"]
+        assert len(trace_completes) == 2
+        ro_vectors = trace_completes[0]["snapshot"]["vectors"]
+        mut_vectors = trace_completes[1]["snapshot"]["vectors"]
+        assert ro_vectors["ticket_vectors"] == 0
+        assert mut_vectors["ticket_vectors"] == 1
+        assert mut_vectors["kb_vectors"] == ro_vectors["kb_vectors"]
+        assert mut_vectors["ivf_nlist"] == engine.kb_ivf.nlist
+        snap = engine.snapshot()
+        assert snap["pool"]["wal_durable_lsn"] > 0
+        for row in snap["rolling_benchmarks"]:
+            assert row["p95_ms"] >= row["median_ms"]
     finally:
         engine.bus.unsubscribe(sub)
         engine.close()
@@ -161,6 +174,9 @@ def test_dual_ui_http_endpoints(tmp_path: Path) -> None:
             assert resp.status == 200
             html2 = resp.read().decode("utf-8")
             assert "Live DB &amp; Benchmark Monitor" in html2
+
+        with urllib.request.urlopen(f"{base}/favicon.ico") as resp:
+            assert resp.status == 204
 
         with urllib.request.urlopen(f"{base}/api/state") as resp:
             state = json.loads(resp.read().decode("utf-8"))

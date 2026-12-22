@@ -4,13 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="EVA Pharma Live DB & Benchmark Monitor for dbcore BufferPool, WAL, SERIALIZABLE transactions, and IVF-Flat vector telemetry.">
   <title>EVA Pharma Live DB &amp; Benchmark Monitor | dbcore</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2080%2048'%20fill='none'%3E%3Crect%20width='80'%20height='48'%20rx='10'%20fill='%23000000'/%3E%3Cpath%20d='M6%2026C18%2010%2034%2010%2040%2024C46%2038%2062%2038%2074%2022'%20stroke='%23FFFFFF'%20stroke-width='4.5'%20stroke-linecap='round'/%3E%3Cpath%20d='M6%2022C18%2038%2034%2038%2040%2024C46%2010%2062%2010%2074%2026'%20stroke='%23FFFFFF'%20stroke-width='2.5'%20stroke-linecap='round'%20opacity='0.65'/%3E%3Ccircle%20cx='40'%20cy='24'%20r='7.5'%20fill='%23FFC600'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
+  <a class="skip-link visually-hidden" href="#main-content">Skip to main content</a>
+
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand-lockup" href="/monitor">
@@ -31,89 +36,380 @@
       </nav>
 
       <div class="topbar-right">
-        <span class="live-indicator running" id="active-query-pill" hidden><span class="dot pulse"></span>Query running</span>
-        <span class="live-indicator" id="sse-status"><span class="dot"></span>Connecting</span>
+        <span class="live-indicator running" id="active-query-pill" hidden><span class="dot pulse" aria-hidden="true"></span>Query running</span>
+        <span class="live-indicator" id="sse-status"><span class="dot" aria-hidden="true"></span>Connecting</span>
         <a class="btn gold sm" href="/" target="_blank" rel="noopener">Open Agent Console &nearr;</a>
       </div>
     </div>
   </header>
 
-  <main class="container">
+  <main class="container" id="main-content" tabindex="-1">
+    <!-- Band 1: EVA Gold "dbcore Engine in Numbers (Live)" -->
     <section class="eva-numbers-band" aria-label="dbcore live engine metrics">
       <div class="eva-numbers-head">
-        <h2>dbcore Engine in Numbers (Live)</h2>
+        <div class="title-row">
+          <h1>dbcore Engine in Numbers (Live)</h1>
+          <button
+            type="button"
+            class="info-tip"
+            aria-expanded="false"
+            aria-controls="tip-band1"
+            aria-label="Explain live engine KPI cards"
+          >?</button>
+        </div>
         <span class="mono">Real-time SSE telemetry &middot; BufferPool, WAL, Transactions &amp; Vectors</span>
       </div>
+      <div class="info-panel" id="tip-band1" hidden style="margin-block-end: 0.9rem;">
+        <strong>Live Engine Telemetry:</strong> Every number below comes straight from <code>dbcore</code> over Server-Sent Events
+        (<code>/api/events</code>) as queries read pages, run vector search, and commit Write-Ahead Log (WAL) transactions.
+      </div>
+
       <div class="kpi-grid">
-        <div class="kpi" id="card-hit">
-          <div class="kpi-label">BufferPool Hit Ratio</div>
+        <article class="kpi" id="card-hit">
+          <div class="kpi-head">
+            <span class="kpi-label">BufferPool Hit Ratio</span>
+            <button
+              type="button"
+              class="info-tip"
+              aria-expanded="false"
+              aria-controls="tip-hit"
+              aria-label="Explain BufferPool Hit Ratio"
+            >?</button>
+          </div>
           <div class="kpi-value mono" id="kpi-hit-ratio">0.0%</div>
           <div class="kpi-sub mono" id="kpi-hit-detail">0 hits / 0 misses</div>
-        </div>
-        <div class="kpi" id="card-io">
-          <div class="kpi-label">Disk Page I/O</div>
+          <div class="kpi-def">Page reads served from LRU RAM cache without disk I/O.</div>
+          <div class="kpi-meter" aria-hidden="true">
+            <div class="kpi-meter-fill ok" id="meter-hit" style="inline-size: 0%;"></div>
+          </div>
+          <div class="info-panel" id="tip-hit" hidden>
+            <strong>BufferPool Hit Ratio:</strong> Percentage of <code>dbcore</code> page requests satisfied from memory instead of reading from disk. Higher means warmer LRU cache.
+          </div>
+        </article>
+
+        <article class="kpi" id="card-io">
+          <div class="kpi-head">
+            <span class="kpi-label">Disk Page I/O</span>
+            <button
+              type="button"
+              class="info-tip"
+              aria-expanded="false"
+              aria-controls="tip-io"
+              aria-label="Explain Disk Page I/O"
+            >?</button>
+          </div>
           <div class="kpi-value mono" id="kpi-io">0R / 0W</div>
-          <div class="kpi-sub mono" id="kpi-evictions">0 evictions</div>
-        </div>
-        <div class="kpi" id="card-wal">
-          <div class="kpi-label">WAL Flushed LSN</div>
+          <div class="kpi-sub mono" id="kpi-evictions">0 evictions &middot; 0/0 frames</div>
+          <div class="kpi-def">Physical 4 KiB page reads (R), writes (W), and LRU frame occupancy.</div>
+          <div class="kpi-meter" aria-hidden="true">
+            <div class="kpi-meter-fill" id="meter-frames" style="inline-size: 0%;"></div>
+          </div>
+          <div class="info-panel" id="tip-io" hidden>
+            <strong>Disk Page I/O:</strong> Counts physical page reads/writes on <code>DiskManager</code>. When all frames fill up, the LRU replacer evicts cold pages.
+          </div>
+        </article>
+
+        <article class="kpi" id="card-wal">
+          <div class="kpi-head">
+            <span class="kpi-label">WAL Flushed LSN</span>
+            <button
+              type="button"
+              class="info-tip"
+              aria-expanded="false"
+              aria-controls="tip-wal"
+              aria-label="Explain WAL Flushed LSN"
+            >?</button>
+          </div>
           <div class="kpi-value mono" id="kpi-wal-lsn">LSN 0</div>
           <div class="kpi-sub mono" id="kpi-wal-bytes">0 B on disk</div>
-        </div>
-        <div class="kpi" id="card-tx">
-          <div class="kpi-label">Session Transactions</div>
+          <div class="kpi-def">Latest Log Sequence Number fsynced to the Write-Ahead Log.</div>
+          <div class="kpi-meter" aria-hidden="true">
+            <div class="kpi-meter-fill ok" id="meter-wal" style="inline-size: 100%;"></div>
+          </div>
+          <div class="info-panel" id="tip-wal" hidden>
+            <strong>WAL Flushed LSN:</strong> Every ACID commit flushes log records to disk up to this LSN before acknowledging success, guaranteeing crash durability.
+          </div>
+        </article>
+
+        <article class="kpi" id="card-tx">
+          <div class="kpi-head">
+            <span class="kpi-label">Session Transactions</span>
+            <button
+              type="button"
+              class="info-tip"
+              aria-expanded="false"
+              aria-controls="tip-tx"
+              aria-label="Explain Session Transactions"
+            >?</button>
+          </div>
           <div class="kpi-value mono" id="kpi-tx">0 committed</div>
           <div class="kpi-sub mono" id="kpi-tx-skip">0 read-only</div>
-        </div>
-        <div class="kpi" id="card-rows">
-          <div class="kpi-label">Tickets / Actions</div>
+          <div class="kpi-def">SERIALIZABLE DB writes committed vs read-only inquiries skipped.</div>
+          <div class="kpi-meter" aria-hidden="true">
+            <div class="kpi-meter-fill" id="meter-tx" style="inline-size: 0%;"></div>
+          </div>
+          <div class="info-panel" id="tip-tx" hidden>
+            <strong>Session Transactions:</strong> Tracks queries that mutated <code>dbcore</code> tables inside a SERIALIZABLE transaction versus read-only policy questions.
+          </div>
+        </article>
+
+        <article class="kpi" id="card-rows">
+          <div class="kpi-head">
+            <span class="kpi-label">Tickets / Actions</span>
+            <button
+              type="button"
+              class="info-tip"
+              aria-expanded="false"
+              aria-controls="tip-rows"
+              aria-label="Explain Corpus and Vectors"
+            >?</button>
+          </div>
           <div class="kpi-value mono" id="kpi-rows">0 / 0</div>
-          <div class="kpi-sub mono" id="kpi-vectors">0 KB vectors</div>
-        </div>
+          <div class="kpi-sub mono" id="kpi-vectors">0 KB vecs &middot; 0 ticket vecs</div>
+          <div class="kpi-def">Persisted tickets &amp; agent actions plus indexed vector embeddings.</div>
+          <div class="kpi-meter" aria-hidden="true">
+            <div class="kpi-meter-fill ok" id="meter-corpus" style="inline-size: 0%;"></div>
+          </div>
+          <div class="info-panel" id="tip-rows" hidden>
+            <strong>Corpus &amp; Vectors:</strong> Live row counts for <code>tickets</code> and <code>agent_actions</code> alongside 64-D vector stores indexed for IVF-Flat / Exact Top-K search.
+          </div>
+        </article>
       </div>
     </section>
 
-    <section class="card" aria-labelledby="wf-heading">
-      <div class="card-header">
-        <div>
-          <h2 id="wf-heading">Live query lifetime waterfall</h2>
-          <span class="muted mono" id="wf-meta">Waiting for query from Agent Console...</span>
+    <!-- Band 2: 60/40 Analytical Telemetry Row -->
+    <section class="monitor-band-60-40" aria-label="Query waterfall and BufferPool telemetry">
+      <!-- Left (60%): Live Query Lifetime Waterfall -->
+      <article class="card" aria-labelledby="wf-heading">
+        <div class="card-header">
+          <div>
+            <div class="title-row">
+              <h2 id="wf-heading">Live query lifetime waterfall</h2>
+              <button
+                type="button"
+                class="info-tip"
+                aria-expanded="false"
+                aria-controls="tip-waterfall"
+                aria-label="Explain query waterfall and Log10 scale"
+              >?</button>
+            </div>
+            <p class="card-subtitle mono" id="wf-meta">Waiting for query from Agent Console...</p>
+          </div>
         </div>
-        <div class="topbar-right">
-          <button type="button" class="btn sm dark" id="scale-log" aria-pressed="true">Log scale</button>
-          <button type="button" class="btn sm" id="scale-linear" aria-pressed="false">Linear scale</button>
+
+        <div class="info-panel" id="tip-waterfall" hidden style="margin-block-end: 0.8rem;">
+          <strong>Why Log10 scale?</strong> Local <code>dbcore</code> phases (embedding, IVF-Flat vector search, BufferPool read, WAL commit) finish in
+          <strong>0.05&ndash;5 ms</strong>, while OpenRouter LLM calls take <strong>1,000&ndash;30,000 ms</strong>. In Linear mode, sub-millisecond database bars collapse to hairline slivers;
+          <code>Log10</code> mode scales widths by <code>log10(1 + ms)</code> so every phase remains visible and clickable.
         </div>
-      </div>
-      <div id="waterfall" class="waterfall" aria-live="polite"></div>
-      <div class="inspector-box mono" id="span-inspector" hidden></div>
+
+        <div class="wf-toolbar">
+          <div class="wf-selector-wrap">
+            <label for="trace-selector">Trace:</label>
+            <select id="trace-selector" aria-label="Select query trace to inspect">
+              <option value="__auto__">Auto-follow latest live query</option>
+            </select>
+          </div>
+          <div class="wf-scale-group" role="group" aria-label="Waterfall time scale">
+            <button type="button" class="btn sm dark" id="scale-log" aria-pressed="true">Log10 scale</button>
+            <button type="button" class="btn sm" id="scale-linear" aria-pressed="false">Linear scale</button>
+          </div>
+        </div>
+
+        <p class="wf-explainer" id="wf-explainer">
+          <strong>Log10 mode:</strong> Bar widths use <code>log10(1 + duration_ms)</code> so sub-millisecond <code>dbcore</code> operations are readable alongside multi-second OpenRouter calls. Select any row to inspect span metrics.
+        </p>
+
+        <div id="waterfall" class="waterfall" aria-live="polite">
+          <div class="empty-viz">Waiting for a query trace. Submit an inquiry on the Agent Console to stream live phase timings.</div>
+        </div>
+
+        <div class="legend-row wf-legend" aria-label="Phase color legend">
+          <span class="legend-item"><span class="swatch p-openrouter_plan" aria-hidden="true"></span>OpenRouter LLM</span>
+          <span class="legend-item"><span class="swatch p-embedding" aria-hidden="true"></span>64-D Embedding</span>
+          <span class="legend-item"><span class="swatch p-vector_search" aria-hidden="true"></span>Vector Search</span>
+          <span class="legend-item"><span class="swatch p-db_read" aria-hidden="true"></span>dbcore Read</span>
+          <span class="legend-item"><span class="swatch p-db_write" aria-hidden="true"></span>dbcore ACID Write</span>
+        </div>
+
+        <div class="inspector-box" id="span-inspector" hidden></div>
+      </article>
+
+      <!-- Right (40%): BufferPool & WAL Telemetry Gauge (SVG) -->
+      <article class="card gauge-card" aria-labelledby="gauge-heading">
+        <div class="card-header">
+          <div>
+            <div class="title-row">
+              <h2 id="gauge-heading">BufferPool &amp; WAL Telemetry</h2>
+              <button
+                type="button"
+                class="info-tip"
+                aria-expanded="false"
+                aria-controls="tip-gauge"
+                aria-label="Explain BufferPool and WAL gauge"
+              >?</button>
+            </div>
+            <p class="card-subtitle">Cache efficiency, frame occupancy, disk I/O mix &amp; WAL durability</p>
+          </div>
+          <span class="tag ok mono" id="wal-sync-badge">Durable Sync</span>
+        </div>
+
+        <div class="info-panel" id="tip-gauge" hidden style="margin-block-start: 0;">
+          <strong>Cache &amp; Durability:</strong> The ring compares RAM cache hits (green) against cold disk misses (deep gold). Frame pool occupancy tracks pinned/cached 4 KiB pages; WAL sync confirms <code>flushed_lsn == last_lsn</code>.
+        </div>
+
+        <div class="gauge-svg-wrap">
+          <svg
+            id="gauge-svg"
+            class="gauge-svg"
+            viewBox="0 0 240 160"
+            role="img"
+            aria-label="BufferPool cache hit vs miss ratio ring gauge"
+          ></svg>
+          <div class="legend-row" id="gauge-legend"></div>
+        </div>
+
+        <div class="gauge-meters">
+          <div class="meter-row">
+            <div class="meter-head">
+              <strong>Frame Pool Occupancy</strong>
+              <span class="mono" id="meter-frames-text">0 / 0 frames</span>
+            </div>
+            <div class="meter-track" aria-hidden="true">
+              <div class="meter-fill dark" id="meter-frames-bar" style="inline-size: 0%;"></div>
+            </div>
+            <span class="meter-sub mono" id="meter-frames-sub">0 evictions</span>
+          </div>
+
+          <div class="meter-row">
+            <div class="meter-head">
+              <strong>Disk I/O Mix (Read vs Write)</strong>
+              <span class="mono" id="meter-io-text">0 read / 0 written</span>
+            </div>
+            <div class="meter-track" id="meter-io-bar" aria-hidden="true"></div>
+            <span class="meter-sub">Slate = physical pages read &middot; Green = pages flushed</span>
+          </div>
+
+          <div class="meter-row">
+            <div class="meter-head">
+              <strong>WAL Sync Status</strong>
+              <span class="mono" id="meter-wal-text">LSN 0 / 0</span>
+            </div>
+            <div class="meter-track" aria-hidden="true">
+              <div class="meter-fill ok" id="meter-wal-bar" style="inline-size: 100%;"></div>
+            </div>
+            <span class="meter-sub mono" id="meter-wal-sub">0 B on disk</span>
+          </div>
+        </div>
+      </article>
     </section>
 
-    <section class="card" aria-labelledby="bench-heading">
-      <div class="card-header">
-        <h2 id="bench-heading">Rolling phase benchmarks (session)</h2>
-        <span class="muted">Mean, median, and p95 latency across every phase</span>
-      </div>
-      <div tabindex="0" role="region" aria-labelledby="bench-heading" class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>Phase</th>
-              <th>Runs</th>
-              <th>Mean</th>
-              <th>Median</th>
-              <th>p95</th>
-            </tr>
-          </thead>
-          <tbody id="bench-body"></tbody>
-        </table>
-      </div>
+    <!-- Band 3: 55/45 Benchmarks & Corpus Row -->
+    <section class="monitor-band-55-45" aria-label="Rolling phase benchmarks and corpus telemetry">
+      <!-- Left (55%): Rolling Phase Benchmarks -->
+      <article class="card whisker-chart" aria-labelledby="bench-heading">
+        <div class="card-header">
+          <div>
+            <div class="title-row">
+              <h2 id="bench-heading">Rolling phase benchmarks (session)</h2>
+              <button
+                type="button"
+                class="info-tip"
+                aria-expanded="false"
+                aria-controls="tip-bench"
+                aria-label="Explain rolling phase benchmarks"
+              >?</button>
+            </div>
+            <p class="card-subtitle">Mean, median, and p95 latency on a Log10 axis (0.1 ms &ndash; 30 s)</p>
+          </div>
+        </div>
+
+        <div class="info-panel" id="tip-bench" hidden style="margin-block-start: 0;">
+          <strong>Whisker Range Chart:</strong> Each row plots the <strong>Median</strong> (filled circle), <strong>Mean</strong> (vertical tick), and <strong>p95</strong> (right whisker cap) across all runs in this server session using a shared <code>Log10</code> scale from <code>0.1 ms</code> to <code>30 s</code>.
+        </div>
+
+        <div id="whisker-chart" class="whisker-list" aria-label="Rolling phase latency range chart"></div>
+
+        <div class="legend-row" aria-label="Benchmark marker legend">
+          <span class="legend-item"><span class="swatch" style="background: #1C2F44; border-radius: 50%;" aria-hidden="true"></span>Median (p50)</span>
+          <span class="legend-item"><span class="swatch" style="background: #FFC600; border: 1px solid #000000;" aria-hidden="true"></span>Mean</span>
+          <span class="legend-item"><span class="swatch" style="background: #000000;" aria-hidden="true"></span>p95 whisker cap</span>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="bench-heading" class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Phase</th>
+                <th>Runs</th>
+                <th>Mean</th>
+                <th>Median</th>
+                <th>p95</th>
+              </tr>
+            </thead>
+            <tbody id="bench-body"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- Right (45%): Corpus Distribution & Query Latency Trend -->
+      <article class="card trend-chart" aria-labelledby="corpus-heading">
+        <div class="card-header">
+          <div>
+            <div class="title-row">
+              <h2 id="corpus-heading">Corpus &amp; Query Latency Trend</h2>
+              <button
+                type="button"
+                class="info-tip"
+                aria-expanded="false"
+                aria-controls="tip-corpus"
+                aria-label="Explain corpus distribution and query latency trend"
+              >?</button>
+            </div>
+            <p class="card-subtitle">Live dbcore table/vector counts and recent query durations (click a bar to inspect)</p>
+          </div>
+        </div>
+
+        <div class="info-panel" id="tip-corpus" hidden style="margin-block-start: 0;">
+          <strong>Corpus &amp; Trend:</strong> Top bars show persisted rows and vector index entries (scaled logarithmically so small lookup tables remain visible beside thousands of tickets). Bottom bars show up to 12 recent queries &mdash; activate any bar to load its phase waterfall.
+        </div>
+
+        <div id="corpus-bars" class="corpus-list" aria-label="dbcore table and vector store counts"></div>
+
+        <div class="trend-panel">
+          <div class="viz-head">
+            <span class="viz-title">Recent Query Latency Trend</span>
+            <span class="mono muted" id="trend-summary">0 traces</span>
+          </div>
+          <div id="trend-strip" class="trend-strip" role="group" aria-label="Recent query latency bars">
+            <div class="empty-viz" style="grid-column: 1 / -1;">No completed traces yet.</div>
+          </div>
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch p-db_write" aria-hidden="true"></span>DB Write Committed</span>
+            <span class="legend-item"><span class="swatch p-vector_search" aria-hidden="true"></span>Read-Only Query</span>
+          </div>
+        </div>
+      </article>
     </section>
 
+    <!-- Band 4: Live WAL Mutations & dbcore Table Explorer -->
     <section class="card cream" aria-labelledby="mut-heading">
       <div class="card-header">
-        <h2 id="mut-heading">Live database mutations (WAL committed)</h2>
+        <div>
+          <h2 id="mut-heading">Live database mutations (WAL committed)</h2>
+          <p class="card-subtitle">Real-time row inserts and updates persisted via SERIALIZABLE transactions</p>
+        </div>
         <span class="tag mono" id="mut-count">0 events</span>
       </div>
+
+      <div class="filter-bar" id="mut-filter-bar" role="group" aria-label="Filter mutations by table">
+        <button type="button" class="filter-pill" data-mut-table="all" aria-pressed="true">All</button>
+        <button type="button" class="filter-pill" data-mut-table="tickets" aria-pressed="false">tickets</button>
+        <button type="button" class="filter-pill" data-mut-table="agent_actions" aria-pressed="false">agent_actions</button>
+        <button type="button" class="filter-pill" data-mut-table="ticket_labels" aria-pressed="false">ticket_labels</button>
+        <button type="button" class="filter-pill" data-mut-table="ticket_events" aria-pressed="false">ticket_events</button>
+      </div>
+
       <ul id="mutation-list" class="mutation-list" aria-live="polite">
         <li class="muted">No mutations recorded yet.</li>
       </ul>
@@ -121,18 +417,35 @@
 
     <section class="card" aria-labelledby="tbl-heading">
       <div class="card-header">
-        <h2 id="tbl-heading">Live dbcore table explorer</h2>
-        <span class="muted">Auto-refreshes whenever mutations commit</span>
+        <div>
+          <h2 id="tbl-heading">Live dbcore table explorer</h2>
+          <p class="card-subtitle">Auto-refreshes whenever mutations commit; select any row to inspect all fields untruncated</p>
+        </div>
+        <span class="tag mono" id="explorer-status">Loading rows...</span>
       </div>
+
       <div class="tabs" role="tablist" aria-label="Database tables" id="table-tabs">
-        <button type="button" class="tab-btn" role="tab" aria-selected="true" data-table="agent_actions">agent_actions</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-table="ticket_events">ticket_events</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-table="tickets">tickets</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-table="ticket_labels">ticket_labels</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-table="kb_documents">kb_documents</button>
-        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-table="customers">customers</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-agent_actions" aria-selected="true" aria-controls="explorer-panel" tabindex="0" data-table="agent_actions">agent_actions</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-ticket_events" aria-selected="false" aria-controls="explorer-panel" tabindex="-1" data-table="ticket_events">ticket_events</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-tickets" aria-selected="false" aria-controls="explorer-panel" tabindex="-1" data-table="tickets">tickets</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-ticket_labels" aria-selected="false" aria-controls="explorer-panel" tabindex="-1" data-table="ticket_labels">ticket_labels</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-kb_documents" aria-selected="false" aria-controls="explorer-panel" tabindex="-1" data-table="kb_documents">kb_documents</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-customers" aria-selected="false" aria-controls="explorer-panel" tabindex="-1" data-table="customers">customers</button>
       </div>
-      <div tabindex="0" role="region" aria-labelledby="tbl-heading" class="table-wrapper">
+
+      <div class="explorer-toolbar">
+        <div class="explorer-search">
+          <label for="table-filter" class="visually-hidden">Filter loaded table rows</label>
+          <input id="table-filter" type="search" placeholder="Filter loaded rows across all columns..." autocomplete="off">
+        </div>
+      </div>
+
+      <div class="alert-banner" id="explorer-error" role="alert" hidden>
+        <span id="explorer-error-msg">Failed to load table rows.</span>
+        <button type="button" class="btn sm" id="explorer-retry">Retry</button>
+      </div>
+
+      <div id="explorer-panel" tabindex="0" role="tabpanel" aria-labelledby="tab-agent_actions" class="table-wrapper">
         <table>
           <thead id="explorer-head"></thead>
           <tbody id="explorer-body"></tbody>
@@ -140,6 +453,17 @@
       </div>
     </section>
   </main>
+
+  <dialog id="row-dialog" class="row-dialog" aria-labelledby="row-dialog-title">
+    <div class="row-dialog-head">
+      <div>
+        <h3 id="row-dialog-title">Row Detail Inspector</h3>
+        <span class="muted mono" id="row-dialog-subtitle"></span>
+      </div>
+      <button type="button" class="btn sm dark" id="row-dialog-close">Close</button>
+    </div>
+    <dl id="row-dialog-body" class="row-dialog-grid"></dl>
+  </dialog>
 
   <script src="/static/monitor.js" defer></script>
 </body>

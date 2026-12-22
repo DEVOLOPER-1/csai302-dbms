@@ -98,6 +98,10 @@ class _RequestHandler(BaseHTTPRequestHandler):
         if route in {"/monitor", "/db-monitor"}:
             self._send_file(STATIC_DIR / "monitor.html")
             return
+        if route == "/favicon.ico":
+            self.send_response(HTTPStatus.NO_CONTENT)
+            self.end_headers()
+            return
         if route.startswith("/static/"):
             rel = route.removeprefix("/static/")
             candidate = (STATIC_DIR / rel).resolve()

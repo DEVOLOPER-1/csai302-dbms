@@ -7,6 +7,7 @@ the live monitor UI reflects database state and phase latencies in real time.
 from __future__ import annotations
 
 import json
+import math
 import queue
 import statistics
 import threading
@@ -90,7 +91,7 @@ def _p95(values: list[float]) -> float:
     if not values:
         return 0.0
     ordered = sorted(values)
-    idx = min(len(ordered) - 1, max(0, int(0.95 * (len(ordered) - 1))))
+    idx = min(len(ordered) - 1, max(0, math.ceil(0.95 * len(ordered)) - 1))
     return round(ordered[idx], 3)
 
 
@@ -568,6 +569,11 @@ class LiveTicketDeskEngine:
                     "snapshot": {
                         "pool": pool_after,
                         "table_counts": self._table_counts(),
+                        "vectors": {
+                            "kb_vectors": self.runtime.kb_vectors.count(),
+                            "ticket_vectors": self.runtime.ticket_vectors.count(),
+                            "ivf_nlist": self.kb_ivf.nlist,
+                        },
                         "transactions": {
                             "committed": self._tx_committed,
                             "skipped": self._tx_skipped,
