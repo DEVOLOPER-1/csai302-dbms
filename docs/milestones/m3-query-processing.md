@@ -16,7 +16,7 @@ Internal deadline: end of Week 10. Rubric weight: 20 marks out of 100.
 
 ## Checklist
 
-- [ ] (#24, `@mosherby10`) Implement PEP 249 driver in `src/dbcore/dbapi/`, custom `dbcore://` SQLAlchemy dialect in `src/dbcore/sqlalchemy_dialect/`, and EVA ORM models + Alembic smoke test in `src/ticketdesk/models.py` (3 marks).
+- [x] (#24, `@mosherby10`) Implement PEP 249 driver in `src/dbcore/dbapi/`, custom `dbcore://` SQLAlchemy dialect in `src/dbcore/sqlalchemy_dialect/`, and EVA ORM models + Alembic smoke test in `src/ticketdesk/models.py` (3 marks).
 - [ ] (#25, `@HadySaeedcs`) Extend `src/dbcore/query/parser.py` (`JOIN`, multi-predicate `WHERE`, `GROUP BY`, aggregates, `ORDER BY`, `EXPLAIN`) and implement vectorized `ColumnBatch` operators in `src/dbcore/query/vectorized.py` (4 marks).
 - [ ] (#26, `@Mohamed0-0Mourad`) Implement `NestedLoopJoin`, `HashJoin`, and `SortMergeJoin` in `src/dbcore/query/joins.py` with Hypothesis property tests and EVA join parity checks (6 marks).
 - [ ] (#27, `@DEVOLOPER-1`) Implement `TableStats` (`src/dbcore/query/stats.py`), `CostBasedOptimizer` (`src/dbcore/query/planner.py`), ASCII/Mermaid visualizer (`src/dbcore/query/explain.py`), and `QueryExecutor` integration (5 marks).
@@ -26,3 +26,19 @@ Internal deadline: end of Week 10. Rubric weight: 20 marks out of 100.
 
 - Automated unit, Hypothesis, and integration tests proving SQL injection safety, vectorized vs row-at-a-time parity, 3-algorithm join parity, cost-based plan selection, and exact TPC-H Q1/Q3/Q6 correctness.
 - 5-run benchmark tables and Marimo charts reporting `SELECT` and `JOIN` execution times, Nested Loop vs Hash vs Sort-Merge comparisons, chosen `EXPLAIN` plans, and estimated vs measured query costs.
+
+## DB-API and ORM interface (#24)
+
+`dbcore.dbapi.connect(data_dir)` returns a PEP 249 connection. `dbcore:///relative/dir` and `dbcore:////absolute/dir` are the SQLAlchemy URLs for the same engine.
+
+| Statement | Supported form |
+| --- | --- |
+| `CREATE TABLE` | `[IF NOT EXISTS]`, types `INT`, `FLOAT`, `TEXT`, `BYTES`, `BOOL`, `TIMESTAMP`, `NOT NULL`, one primary-key column |
+| `INSERT` | `INSERT INTO t [(columns)] VALUES (...)[, (...)]` |
+| Queries | Everything `QueryExecutor.parse()` accepts |
+
+- Parameters use `?` with a sequence or `:name` with a mapping. Only whole placeholder tokens are replaced, `INSERT` receives typed values, and query values become escaped literals. Comments and multiple statements are rejected.
+- `NOT NULL` and primary-key uniqueness are enforced. `TIMESTAMP` values are ISO 8601 strings.
+- Changes are visible to other connections after `commit()`. One connection writes at a time, and a data directory must be opened by one process at a time.
+- Indexes built through `connection.executor` are dropped when their table changes, because the engine does not maintain them.
+- `UPDATE`, `DELETE`, `DROP`, and `ALTER` raise `NotSupportedError`. Alembic can therefore apply an initial revision, but not a second one, which updates `alembic_version`.
