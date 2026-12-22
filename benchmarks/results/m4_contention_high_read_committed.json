@@ -1,0 +1,62 @@
+{
+  "name": "m4_contention_high_read_committed",
+  "dataset_source": "data/samples/tickets_labeled.csv",
+  "dataset_size": 900,
+  "config": {
+    "suite": "2_contention_deadlocks",
+    "contention": "high",
+    "isolation_level": "READ_COMMITTED",
+    "worker_threads": 4,
+    "transactions_per_run": 60,
+    "committed": 60,
+    "aborted": 0,
+    "deadlocks": 0
+  },
+  "seed": 302,
+  "concurrency": 4,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m4_tx_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    627.7658,
+    862.3972,
+    686.657,
+    563.4736,
+    648.0577
+  ],
+  "mean_ms": 677.6703,
+  "stdev_ms": 112.4867,
+  "median_ms": 648.0577,
+  "p95_ms": 827.2492,
+  "throughput_ops_per_sec": 88.54,
+  "correctness": [
+    {
+      "name": "committed_action_parity",
+      "passed": true,
+      "detail": "60 committed rows"
+    },
+    {
+      "name": "outcomes_accounted",
+      "passed": true,
+      "detail": "committed plus aborted equals submitted transactions"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-56-generic",
+    "machine": "x86_64",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "cpu_count": 24,
+    "total_ram_bytes": 32787664896,
+    "python_version": "3.14.4",
+    "git_commit": "2ef776a",
+    "timestamp_utc": "2026-12-22T20:42:10.452735+00:00"
+  }
+}

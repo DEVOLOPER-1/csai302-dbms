@@ -1,0 +1,60 @@
+{
+  "name": "m4_recovery_500",
+  "dataset_source": "synthetic WAL with EVA ticket_labels",
+  "dataset_size": 500,
+  "config": {
+    "suite": "3_aries_recovery",
+    "log_operations": 500,
+    "committed_fraction": 0.7,
+    "redo_applied": 500,
+    "undo_applied": 150,
+    "clrs_written": 150
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m4_tx_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    93.2005,
+    92.6112,
+    91.0844,
+    104.5265,
+    129.0384
+  ],
+  "mean_ms": 102.0922,
+  "stdev_ms": 15.9855,
+  "median_ms": 93.2005,
+  "p95_ms": 124.136,
+  "throughput_ops_per_sec": 4897.53,
+  "correctness": [
+    {
+      "name": "post_recovery_state_parity",
+      "passed": true,
+      "detail": "350 committed and 150 uncommitted updates"
+    },
+    {
+      "name": "redo_undo_accounted",
+      "passed": true,
+      "detail": "redo=500, undo=150"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-56-generic",
+    "machine": "x86_64",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "cpu_count": 24,
+    "total_ram_bytes": 32787664896,
+    "python_version": "3.14.4",
+    "git_commit": "2ef776a",
+    "timestamp_utc": "2026-12-22T20:42:17.665021+00:00"
+  }
+}

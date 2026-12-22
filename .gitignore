@@ -25,3 +25,19 @@ __marimo__/
 docs/CSAI302_Project_Requirements_Rubric_Deadlines.pdf
 /.agentbridge/
 .idea/
+
+# LaTeX build temporaries
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.nav
+*.out
+*.snm
+*.synctex.gz
+*.toc
+*.vrb
