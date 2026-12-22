@@ -8,6 +8,11 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from dbcore.storage import ObjectStore, TableStore
+from dbcore.types import ObjectId
+from dbcore.vector import VectorStore
+from ticketdesk.schema import EVA_PROFILE
+
 
 @dataclass(frozen=True)
 class KBDocument:
@@ -108,11 +113,79 @@ hashed_ngram_vector = hashed_bow_vector
 make_hashed_vector = hashed_bow_vector
 
 
+def load_knowledge_base(
+    data_dir: Path,
+    documents: TableStore,
+    objects: ObjectStore,
+    vectors: VectorStore,
+) -> int:
+    """Import EVA and markdown articles; repeat imports preserve existing rows."""
+    jsonl = data_dir / "samples" / "kb_articles.jsonl"
+    markdown = data_dir / "knowledge_base"
+    if not jsonl.is_file() or not markdown.is_dir():
+        raise FileNotFoundError("Missing knowledge-base sources")
+    articles = load_kb_jsonl(jsonl) + load_kb_directory(markdown)
+    ids = {article.doc_id for article in articles}
+    if len(ids) != len(articles) or any(
+        not article.doc_id or not article.title or not article.body_markdown for article in articles
+    ):
+        raise ValueError("Duplicate or incomplete knowledge-base article")
+    existing = {row["article_id"]: row for _, row in documents.scan()}
+    for article in articles:
+        row = existing.get(article.doc_id)
+        if row is not None and (
+            row["title"] != article.title
+            or row["tags"] != json.dumps(article.tags, ensure_ascii=False)
+            or objects.get(ObjectId(str(row["body_object_id"])))
+            != article.body_markdown.encode("utf-8")
+        ):
+            raise ValueError(f"Conflicting article: {article.doc_id}")
+    for article in articles:
+        if article.doc_id not in existing:
+            object_id = objects.put(
+                article.body_markdown.encode("utf-8"), content_type="text/markdown"
+            )
+            documents.insert_record(
+                {
+                    "article_id": article.doc_id,
+                    "title": article.title,
+                    "tags": json.dumps(article.tags, ensure_ascii=False),
+                    "body_object_id": str(object_id),
+                }
+            )
+        text = " ".join((article.title, article.body_markdown, " ".join(article.tags)))
+        vectors.upsert(
+            article.doc_id,
+            hashed_bow_vector(text, vectors.dimension),
+            {"category": article.category, "categories": json.dumps(_categories(article))},
+        )
+    documents.flush()
+    return len(articles)
+
+
 __all__ = [
     "KBDocument",
     "hashed_bow_vector",
     "hashed_ngram_vector",
+    "load_knowledge_base",
     "load_kb_directory",
     "load_kb_jsonl",
     "make_hashed_vector",
 ]
+
+
+def _categories(article: KBDocument) -> list[str]:
+    """Map EVA topic tags to routing categories without pretending tags are categories."""
+    result = set(article.tags) & set(EVA_PROFILE.categories)
+    if article.category in EVA_PROFILE.categories:
+        result.add(article.category)
+    topics = " ".join((article.title, *article.tags)).lower()
+    rules = {
+        "billing": ("refund", "payment", "invoice", "charge"),
+        "logistics": ("delivery", "shipping", "tracking", "return"),
+        "account": ("account", "password", "login"),
+        "marketing": ("promo", "discount", "coupon"),
+        "product": ("usage", "product", "quality", "ingredient"),
+    }
+    result.update(name for name, words in rules.items() if any(w in topics for w in words))
+    return sorted(result or {"product"})
