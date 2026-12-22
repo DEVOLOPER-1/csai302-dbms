@@ -1,0 +1,63 @@
+{
+  "name": "m6_e2e_batch_50_nodes_3",
+  "dataset_source": "data/samples/tickets.csv, data/samples/kb_articles.jsonl",
+  "dataset_size": 50,
+  "config": {
+    "suite": "1_e2e_triage",
+    "batch_size": 50,
+    "cluster_nodes": 3,
+    "index_dimension": 64
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m6_e2e_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    9517.3574,
+    9726.1688,
+    10281.8279,
+    11220.7911,
+    11753.4363
+  ],
+  "mean_ms": 10499.9163,
+  "stdev_ms": 962.1126,
+  "median_ms": 10281.8279,
+  "p95_ms": 11646.9073,
+  "throughput_ops_per_sec": 4.76,
+  "correctness": [
+    {
+      "name": "processed_decision_count",
+      "passed": true,
+      "detail": "50 decisions for measured batch 50"
+    },
+    {
+      "name": "triage_action_count",
+      "passed": true,
+      "detail": "50 actions for 50 decisions"
+    },
+    {
+      "name": "cluster_commit",
+      "passed": true,
+      "detail": "3-node configuration committed its batch"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-48-generic",
+    "machine": "x86_64",
+    "processor": "12th Gen Intel(R) Core(TM) i5-12450H",
+    "cpu_count": 12,
+    "total_ram_bytes": 7430115328,
+    "python_version": "3.14.4",
+    "git_commit": "6788304",
+    "timestamp_utc": "2026-12-22T20:23:43.291258+00:00"
+  }
+}
