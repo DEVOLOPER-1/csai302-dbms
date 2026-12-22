@@ -15,7 +15,7 @@ Internal deadline: end of Week 14 (final discussion in Week 15). Rubric weight: 
 ## Checklist
 
 - [ ] (#38, `@HadySaeedcs`) Implement simulated 4-stage HMAS-MoE `TriagePipeline` (`src/ticketdesk/agent/triage.py`), EVA KB loader (`src/ticketdesk/knowledge/__init__.py`), and `dbcore` CLI subcommands (`src/dbcore/cli.py`) (3 marks).
-- [ ] (#39, `@mosherby10`, `@Mohamed0-0Mourad`) Build full-stack integration test (`tests/integration/test_m6_end_to_end.py`), 5-run `benchmarks/m6_e2e_bench.py`, Marimo synthesis notebook (`notebooks/07_m6_system_synthesis.py`), and finalize `README.md` (2 marks).
+- [x] (#39, `@mosherby10`, `@Mohamed0-0Mourad`) Build full-stack integration test (`tests/integration/test_m6_end_to_end.py`), 5-run `benchmarks/m6_e2e_bench.py`, Marimo synthesis notebook (`notebooks/07_m6_system_synthesis.py`), and finalize `README.md` (2 marks).
 - [ ] (#40, `@DEVOLOPER-1`) Author the formal technical project report (`docs/report/final-technical-report.md`) with all 8 required sections and reproducibility appendix (3 marks).
 - [ ] (#41, `@Mohamed0-0Mourad`, `@DEVOLOPER-1`, `@HadySaeedcs`, `@mosherby10`) Prepare the Week 15 live demonstration runbook, slide outline, and verified individual contribution matrix in `docs/demo-runbook.md` (2 marks).
 
