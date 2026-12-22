@@ -1,0 +1,53 @@
+{
+  "name": "m3_select_eva_row_at_a_time",
+  "dataset_source": "data/samples/tickets.csv",
+  "dataset_size": 3000,
+  "config": {
+    "suite": "vectorized_vs_row",
+    "dataset": "eva_tickets",
+    "mode": "row_at_a_time",
+    "batch_size": 1
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m3_query_bench.py",
+    "--seed=302",
+    "--runs=5"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    9.093,
+    9.6356,
+    8.2795,
+    8.6405,
+    9.2716
+  ],
+  "mean_ms": 8.984,
+  "stdev_ms": 0.5323,
+  "median_ms": 9.093,
+  "p95_ms": 9.5628,
+  "throughput_ops_per_sec": 333925.49,
+  "correctness": [
+    {
+      "name": "eva_row_count",
+      "passed": true,
+      "detail": "got 258, expected 258"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-56-generic",
+    "machine": "x86_64",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "cpu_count": 24,
+    "total_ram_bytes": 32787660800,
+    "python_version": "3.14.4",
+    "git_commit": "26f32f4",
+    "timestamp_utc": "2026-12-22T17:01:23.587844+00:00"
+  }
+}

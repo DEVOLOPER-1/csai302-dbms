@@ -1,0 +1,56 @@
+{
+  "name": "m3_optimizer_eva_join_agg",
+  "dataset_source": "eva_and_tpch_sf0.01",
+  "dataset_size": 3900,
+  "config": {
+    "suite": "optimizer_cost",
+    "query_label": "eva_join_agg",
+    "estimated_cost": 1989.57,
+    "estimated_rows": 3,
+    "root_operator": "SortNode",
+    "explain_ascii": "Sort (category ASC, priority ASC) [est_rows=3, cost=1989.57]\n\u2514\u2500 Aggregate (group_by=category, priority; aggs=COUNT(*), AVG(resolution_time_hours)) [est_rows=3, cost=1989.00]\n   \u2514\u2500 HashJoin (tickets.ticket_id = ticket_labels.ticket_id, build=right) [est_rows=900, cost=1917.00]\n      \u251c\u2500 TableScan (tickets) [est_rows=3000, cost=1490.00]\n      \u2514\u2500 TableScan (ticket_labels) [est_rows=900, cost=195.00]",
+    "explain_mermaid": "flowchart TD\n    n0[\"Sort (category ASC, priority ASC) [est_rows=3, cost=1989.57]\"]\n    n1[\"Aggregate (group_by=category, priority; aggs=COUNT(*), AVG(resolution_time_hours)) [est_rows=3, cost=1989.00]\"]\n    n2[\"HashJoin (tickets.ticket_id = ticket_labels.ticket_id, build=right) [est_rows=900, cost=1917.00]\"]\n    n3[\"TableScan (tickets) [est_rows=3000, cost=1490.00]\"]\n    n2 --> n3\n    n4[\"TableScan (ticket_labels) [est_rows=900, cost=195.00]\"]\n    n2 --> n4\n    n1 --> n2\n    n0 --> n1"
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m3_query_bench.py",
+    "--seed=302",
+    "--runs=5"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    13.409,
+    13.0238,
+    12.8743,
+    13.0278,
+    14.4406
+  ],
+  "mean_ms": 13.3551,
+  "stdev_ms": 0.6382,
+  "median_ms": 13.0278,
+  "p95_ms": 14.2343,
+  "throughput_ops_per_sec": 74.88,
+  "correctness": [
+    {
+      "name": "eva_join_agg_parity",
+      "passed": true,
+      "detail": "EVA join aggregation matches ground truth"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-56-generic",
+    "machine": "x86_64",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "cpu_count": 24,
+    "total_ram_bytes": 32787660800,
+    "python_version": "3.14.4",
+    "git_commit": "26f32f4",
+    "timestamp_utc": "2026-12-22T17:01:28.977872+00:00"
+  }
+}
