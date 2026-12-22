@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Literal
 
 import pytest
 
@@ -19,6 +20,7 @@ from dbcore.distributed.twopc import (
 )
 from dbcore.storage import BufferPool, DiskManager, RowLayout, TableStore
 from dbcore.storage.buffer.policies import LRUPolicy
+from dbcore.types import Record
 from ticketdesk.schema import AGENT_ACTIONS_SCHEMA, TICKET_EVENTS_SCHEMA, TICKETS_SCHEMA
 
 
@@ -265,3 +267,119 @@ def test_participant_crash_after_prepared_recovers_on_retry(tmp_path: Path) -> N
         assert [row["ticket_id"] for _, row in reopened_s0.scan()] == ["T002701"]
     finally:
         reopened_d0.close()
+
+
+def _ticket(number: int, **changes: str) -> Record:
+    record = dict(_sample_ops()["shard-0"][0].record)
+    return {**record, "ticket_id": f"T{number:06}", **changes}
+
+
+def _ticket_op(op: Literal["insert", "update"], record: Record) -> ShardOperation:
+    return ShardOperation("tickets", op, str(record["ticket_id"]), record)
+
+
+def _rows(store: TableStore) -> list[Record]:
+    return [row for _, row in store.scan()]
+
+
+def test_update_commits_with_inserts_on_other_shards_and_survives_restart(tmp_path: Path) -> None:
+    d0, s0, p0 = _open_shard(tmp_path, "shard-0", TICKETS_SCHEMA)
+    d1, _, p1 = _open_shard(tmp_path, "shard-1", AGENT_ACTIONS_SCHEMA)
+    d2, _, p2 = _open_shard(tmp_path, "shard-2", TICKET_EVENTS_SCHEMA)
+    s0.insert_records([_ticket(1), _ticket(2701), _ticket(3)])
+    s0.flush()
+    updated = _ticket(2701, priority="low")
+    coord = TwoPhaseCoordinator(
+        tmp_path / "coordinator.log", {"shard-0": p0, "shard-1": p1, "shard-2": p2}
+    )
+    ops = {**_sample_ops(), "shard-0": [_ticket_op("update", updated)]}
+    assert coord.execute_distributed_tx(ops) == DTxState.COMMITTED
+    assert _rows(s0) == [_ticket(1), updated, _ticket(3)]
+    for disk in (d0, d1, d2):
+        disk.close()
+
+    d0, s0, _ = _open_shard(tmp_path, "shard-0", TICKETS_SCHEMA)
+    d1, s1, _ = _open_shard(tmp_path, "shard-1", AGENT_ACTIONS_SCHEMA)
+    d2, s2, _ = _open_shard(tmp_path, "shard-2", TICKET_EVENTS_SCHEMA)
+    try:
+        assert _rows(s0) == [_ticket(1), updated, _ticket(3)]
+        assert len(_rows(s1)) == len(_rows(s2)) == 1
+    finally:
+        for disk in (d0, d1, d2):
+            disk.close()
+
+
+def test_aborted_update_keeps_the_old_row(tmp_path: Path) -> None:
+    d0, s0, p0 = _open_shard(tmp_path, "shard-0", TICKETS_SCHEMA)
+    try:
+        s0.insert_record(_ticket(1))
+        coord = TwoPhaseCoordinator(
+            tmp_path / "coordinator.log",
+            {"shard-0": p0, "shard-1": _UnreachableParticipant("shard-1")},
+        )
+        ops = {"shard-0": [_ticket_op("update", _ticket(1, priority="low"))], "shard-1": []}
+        assert coord.execute_distributed_tx(ops) == DTxState.ABORTED
+        assert _rows(s0) == [_ticket(1)]
+    finally:
+        d0.close()
+
+
+def test_update_that_outgrows_its_page_keeps_every_row(tmp_path: Path) -> None:
+    d0, s0, p0 = _open_shard(tmp_path, "shard-0", TICKETS_SCHEMA)
+    try:
+        rows = [_ticket(number) for number in range(40)]
+        s0.insert_records(rows)
+        rows[5] = _ticket(5, message="x" * 3000)
+        assert p0.prepare("grow", [_ticket_op("update", rows[5])]) == Vote.COMMIT
+        p0.commit("grow")
+        assert _rows(s0) == rows
+    finally:
+        d0.close()
+
+
+def test_update_needs_an_existing_row_and_a_matching_key(tmp_path: Path) -> None:
+    d0, s0, p0 = _open_shard(tmp_path, "shard-0", TICKETS_SCHEMA)
+    try:
+        s0.insert_record(_ticket(1))
+        wrong_key = ShardOperation("tickets", "update", "T000009", _ticket(1))
+        assert p0.prepare("missing", [_ticket_op("update", _ticket(2))]) == Vote.ABORT
+        assert p0.prepare("wrong-key", [wrong_key]) == Vote.ABORT
+
+        # An update can target a row inserted earlier in the same transaction.
+        final = _ticket(2, priority="low")
+        ops = [_ticket_op("insert", _ticket(2)), _ticket_op("update", final)]
+        assert p0.prepare("insert-update", ops) == Vote.COMMIT
+        p0.commit("insert-update")
+        assert _rows(s0) == [_ticket(1), final]
+    finally:
+        d0.close()
+
+
+@pytest.mark.parametrize("restart", [False, True])
+def test_commit_retried_after_a_failed_commit_record_applies_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, restart: bool
+) -> None:
+    disk, store, participant = _open_shard(tmp_path, "shard-0", TICKETS_SCHEMA)
+    store.insert_record(_ticket(1))
+    store.flush()
+    updated = _ticket(1, priority="low")
+    ops = [_ticket_op("insert", _ticket(2)), _ticket_op("update", updated)]
+    assert participant.prepare("retry", ops) == Vote.COMMIT
+
+    def fail(entry: object) -> None:
+        raise OSError("crash before COMMITTED is logged")
+
+    # The rows are already on disk when writing the COMMITTED record fails.
+    with monkeypatch.context() as patch:
+        patch.setattr(participant, "_append_log", fail)
+        with pytest.raises(OSError, match="crash before"):
+            participant.commit("retry")
+    if restart:
+        disk.close()
+        disk, store, participant = _open_shard(tmp_path, "shard-0", TICKETS_SCHEMA)
+    try:
+        assert participant.prepared_dtx_ids == {"retry"}
+        participant.commit("retry")
+        assert _rows(store) == [updated, _ticket(2)]
+    finally:
+        disk.close()
