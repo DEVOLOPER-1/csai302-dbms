@@ -2,6 +2,13 @@
 
 from dbcore.query.executor import ExecutionStats, QueryExecutor
 from dbcore.query.explain import format_plan_ascii, format_plan_mermaid
+from dbcore.query.hybrid import (
+    FilterStrategy,
+    HybridHit,
+    HybridSearchExecutor,
+    HybridStats,
+    IndexMode,
+)
 from dbcore.query.joins import HashJoin, JoinStats, NestedLoopJoin, SortMergeJoin
 from dbcore.query.parser import ParsedQuery
 from dbcore.query.planner import (
@@ -27,6 +34,11 @@ __all__ = [
     "CostModel",
     "ExecutionStats",
     "FilterNode",
+    "FilterStrategy",
+    "HybridHit",
+    "HybridSearchExecutor",
+    "HybridStats",
+    "IndexMode",
     "IndexScanNode",
     "JoinNode",
     "LimitNode",

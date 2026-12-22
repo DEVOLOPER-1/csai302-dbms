@@ -29,6 +29,7 @@ uv run python benchmarks/m2_indexing_bench.py --seed 302  # Run M2 indexing benc
 uv run python benchmarks/m3_query_bench.py --seed 302     # Run M3 query benchmarks (5 runs)
 uv run python benchmarks/m4_tx_bench.py --seed 302        # Run M4 transaction benchmarks (5 runs)
 uv run python benchmarks/m5_distributed_bench.py --seed 302 # Run M5 distributed benchmarks (5 runs)
+uv run python benchmarks/m7_vector_ann_bench.py --seed 302 # Run M7 vector and hybrid search benchmarks (5 runs)
 uv run python benchmarks/m6_e2e_bench.py --seed 302       # Run M6 end-to-end benchmarks (5 runs)
 uv run marimo edit notebooks/01_explore_tickets.py        # Open data exploration notebook
 uv run marimo edit notebooks/02_m1_storage_benchmarks.py  # Open M1 benchmark results notebook
@@ -36,6 +37,7 @@ uv run marimo edit notebooks/03_m2_indexing_benchmarks.py # Open M2 benchmark re
 uv run marimo edit notebooks/04_m3_query_benchmarks.py    # Open M3 benchmark results notebook
 uv run marimo edit notebooks/05_m4_tx_benchmarks.py       # Open M4 benchmark results notebook
 uv run marimo edit notebooks/06_m5_distributed_benchmarks.py # Open M5 benchmark results notebook
+uv run marimo edit notebooks/08_m7_vector_ann_benchmarks.py # Open M7 benchmark results notebook
 uv run marimo edit notebooks/07_m6_system_synthesis.py    # Open M6 synthesis notebook
 ```
 

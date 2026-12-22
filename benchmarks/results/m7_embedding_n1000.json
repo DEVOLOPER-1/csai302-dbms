@@ -1,0 +1,61 @@
+{
+  "name": "m7_embedding_n1000",
+  "dataset_source": "data/samples/tickets.csv",
+  "dataset_size": 1000,
+  "config": {
+    "embedding_model": "hashed-ngram-tfidf-v1",
+    "dimension": 64,
+    "vectors": 1000,
+    "suite": "3_cost",
+    "dataset": "tickets",
+    "measures": "embedding",
+    "operations_per_run": 1000
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m7_vector_ann_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    51.6779,
+    52.0679,
+    51.9322,
+    52.0418,
+    51.8108
+  ],
+  "mean_ms": 51.9061,
+  "stdev_ms": 0.1631,
+  "median_ms": 51.9322,
+  "p95_ms": 52.0627,
+  "throughput_ops_per_sec": 19265.55,
+  "correctness": [
+    {
+      "name": "one_vector_per_record",
+      "passed": true,
+      "detail": "1000 vectors"
+    },
+    {
+      "name": "runs_identical",
+      "passed": true,
+      "detail": "6 run(s) gave the same output"
+    }
+  ],
+  "environment": {
+    "os_system": "Darwin",
+    "os_release": "25.6.0",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count": 8,
+    "total_ram_bytes": null,
+    "python_version": "3.14.6",
+    "git_commit": "6b0d174",
+    "timestamp_utc": "2026-12-22T20:08:05.764447+00:00"
+  }
+}

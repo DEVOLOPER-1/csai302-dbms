@@ -1,0 +1,73 @@
+{
+  "name": "m7_dimension_exact_d32",
+  "dataset_source": "data/samples/tickets.csv",
+  "dataset_size": 1000,
+  "config": {
+    "embedding_model": "hashed-ngram-tfidf-v1",
+    "dimension": 32,
+    "vectors": 1000,
+    "suite": "4_dimension",
+    "dataset": "tickets",
+    "index": "exact",
+    "nlist": null,
+    "nprobe": null,
+    "k": 10,
+    "recall_queries": 30,
+    "recall_at_k": 1.0,
+    "operations_per_run": 6
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m7_vector_ann_bench.py",
+    "--suite",
+    "dimension",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    415.699,
+    417.4405,
+    416.431,
+    424.622,
+    417.4909
+  ],
+  "mean_ms": 418.3367,
+  "stdev_ms": 3.5921,
+  "median_ms": 417.4405,
+  "p95_ms": 423.1958,
+  "throughput_ops_per_sec": 14.34,
+  "correctness": [
+    {
+      "name": "timed_hits_match_recall_hits",
+      "passed": true,
+      "detail": "timed searches and recall use the same results"
+    },
+    {
+      "name": "matches_full_sort",
+      "passed": true,
+      "detail": "30 queries"
+    },
+    {
+      "name": "runs_identical",
+      "passed": true,
+      "detail": "6 run(s) gave the same output"
+    }
+  ],
+  "environment": {
+    "os_system": "Darwin",
+    "os_release": "25.6.0",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count": 8,
+    "total_ram_bytes": null,
+    "python_version": "3.14.6",
+    "git_commit": "6b0d174",
+    "timestamp_utc": "2026-12-22T20:14:23.143530+00:00"
+  }
+}

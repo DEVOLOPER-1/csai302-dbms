@@ -1,0 +1,77 @@
+{
+  "name": "m7_recall_ivf_p16_k5_n160",
+  "dataset_source": "data/samples/kb_articles.jsonl",
+  "dataset_size": 160,
+  "config": {
+    "embedding_model": "hashed-ngram-tfidf-v1",
+    "dimension": 64,
+    "vectors": 160,
+    "suite": "1_recall",
+    "dataset": "articles",
+    "index": "ivf_flat",
+    "nlist": 16,
+    "nprobe": 16,
+    "k": 5,
+    "recall_queries": 30,
+    "recall_at_k": 1.0,
+    "lowest_query_recall": 1.0,
+    "operations_per_run": 6
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m7_vector_ann_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    70.0055,
+    69.5651,
+    70.0945,
+    71.353,
+    70.3155
+  ],
+  "mean_ms": 70.2667,
+  "stdev_ms": 0.6657,
+  "median_ms": 70.0945,
+  "p95_ms": 71.1455,
+  "throughput_ops_per_sec": 85.39,
+  "correctness": [
+    {
+      "name": "scores_are_exact",
+      "passed": true,
+      "detail": "every returned score equals the score of the stored vector"
+    },
+    {
+      "name": "timed_hits_match_recall_hits",
+      "passed": true,
+      "detail": "timed searches and recall use the same results"
+    },
+    {
+      "name": "matches_full_sort",
+      "passed": true,
+      "detail": "30 queries equal a full sort"
+    },
+    {
+      "name": "runs_identical",
+      "passed": true,
+      "detail": "6 run(s) gave the same output"
+    }
+  ],
+  "environment": {
+    "os_system": "Darwin",
+    "os_release": "25.6.0",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count": 8,
+    "total_ram_bytes": null,
+    "python_version": "3.14.6",
+    "git_commit": "6b0d174",
+    "timestamp_utc": "2026-12-22T20:07:28.314463+00:00"
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "name": "m7_embedding_n160",
+  "dataset_source": "data/samples/kb_articles.jsonl",
+  "dataset_size": 160,
+  "config": {
+    "embedding_model": "hashed-ngram-tfidf-v1",
+    "dimension": 64,
+    "vectors": 160,
+    "suite": "3_cost",
+    "dataset": "articles",
+    "measures": "embedding",
+    "operations_per_run": 160
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m7_vector_ann_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    14.36,
+    14.176,
+    14.1001,
+    14.0865,
+    14.107
+  ],
+  "mean_ms": 14.1659,
+  "stdev_ms": 0.1139,
+  "median_ms": 14.107,
+  "p95_ms": 14.3232,
+  "throughput_ops_per_sec": 11294.71,
+  "correctness": [
+    {
+      "name": "one_vector_per_record",
+      "passed": true,
+      "detail": "160 vectors"
+    },
+    {
+      "name": "runs_identical",
+      "passed": true,
+      "detail": "6 run(s) gave the same output"
+    }
+  ],
+  "environment": {
+    "os_system": "Darwin",
+    "os_release": "25.6.0",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count": 8,
+    "total_ram_bytes": null,
+    "python_version": "3.14.6",
+    "git_commit": "6b0d174",
+    "timestamp_utc": "2026-12-22T20:07:29.288413+00:00"
+  }
+}

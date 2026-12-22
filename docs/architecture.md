@@ -17,7 +17,7 @@
 | M4 Transactions and recovery | `dbcore.tx` (`mvcc.py`, `wal.py`, `recovery.py`, `locks.py`) | Planned (`#29` to `#32`) |
 | M5 Distributed and exact vector | `dbcore.distributed` (`node.py`, `sharding.py`, `raft.py`, `twopc.py`), `dbcore.vector` (`store.py`, `exact.py`) | Completed |
 | M6 Full integration | `ticketdesk.agent.triage`, `ticketdesk.knowledge`, `dbcore.cli`, formal report, and demo runbook | Planned (`#38` to `#41`) |
-| M7 (Bonus) Vector ANN and hybrid | `ticketdesk.knowledge.embeddings`, `dbcore.vector.ann`, `dbcore.query.hybrid` | Optional bonus (`#42` to `#43`) |
+| M7 (Bonus) Vector ANN and hybrid | `ticketdesk.knowledge.embeddings`, `dbcore.vector.ann`, `dbcore.query.hybrid` | Completed (`#42` to `#43`) |
 
 ## Extension-point interfaces
 

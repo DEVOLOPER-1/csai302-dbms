@@ -1,0 +1,86 @@
+{
+  "name": "m7_build_ivf_n1000",
+  "dataset_source": "data/samples/tickets.csv",
+  "dataset_size": 1000,
+  "config": {
+    "embedding_model": "hashed-ngram-tfidf-v1",
+    "dimension": 64,
+    "vectors": 1000,
+    "suite": "3_cost",
+    "dataset": "tickets",
+    "measures": "ivf_build",
+    "nlist": 16,
+    "operations_per_run": 1,
+    "store_build_ms_once": 977.2,
+    "store_bytes": 543031,
+    "ivf_bytes": 14709,
+    "cluster_sizes": [
+      31,
+      32,
+      34,
+      39,
+      43,
+      48,
+      60,
+      61,
+      62,
+      64,
+      67,
+      81,
+      87,
+      92,
+      92,
+      107
+    ],
+    "build_peak_kib": 2456.5,
+    "exact_search_peak_kib": 355.4,
+    "ivf_search_peak_kib": 191.0
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m7_vector_ann_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    858.1957,
+    880.6306,
+    870.2914,
+    851.8523,
+    848.0212
+  ],
+  "mean_ms": 861.7982,
+  "stdev_ms": 13.4954,
+  "median_ms": 858.1957,
+  "p95_ms": 878.5628,
+  "throughput_ops_per_sec": 1.16,
+  "correctness": [
+    {
+      "name": "every_vector_in_one_cluster",
+      "passed": true,
+      "detail": "1000 vectors in 16 clusters"
+    },
+    {
+      "name": "runs_identical",
+      "passed": true,
+      "detail": "6 run(s) gave the same output"
+    }
+  ],
+  "environment": {
+    "os_system": "Darwin",
+    "os_release": "25.6.0",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count": 8,
+    "total_ram_bytes": null,
+    "python_version": "3.14.6",
+    "git_commit": "6b0d174",
+    "timestamp_utc": "2026-12-22T20:08:10.956377+00:00"
+  }
+}
