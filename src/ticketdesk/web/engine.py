@@ -6,8 +6,10 @@ the live monitor UI reflects database state and phase latencies in real time.
 
 from __future__ import annotations
 
+import fcntl
 import json
 import math
+import os
 import queue
 import statistics
 import threading
@@ -108,8 +110,28 @@ class LiveTicketDeskEngine:
         env_path: Path | None = None,
     ) -> None:
         self.data_dir = Path(data_dir)
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+        self._lock_file = (self.data_dir / ".web.lock").open("a+", encoding="utf-8")
+        try:
+            fcntl.flock(self._lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            self._lock_file.close()
+            raise RuntimeError(
+                f"Another ticketdesk.web process is already using {self.data_dir}. "
+                "Stop the existing server or pass a different --data-dir."
+            ) from exc
+        self._lock_file.seek(0)
+        self._lock_file.truncate()
+        self._lock_file.write(f"{os.getpid()}\n")
+        self._lock_file.flush()
+
         self.eva_source = Path(eva_source)
-        self.runtime = TicketDeskRuntime(self.data_dir)
+        try:
+            self.runtime = TicketDeskRuntime(self.data_dir)
+        except BaseException:
+            fcntl.flock(self._lock_file.fileno(), fcntl.LOCK_UN)
+            self._lock_file.close()
+            raise
         self.client = openrouter_client or OpenRouterClient(env_path=env_path)
         self.bus = EventBus()
         self._lock = threading.RLock()
@@ -157,7 +179,13 @@ class LiveTicketDeskEngine:
 
     def close(self) -> None:
         with self._lock:
-            self.runtime.resources.close()
+            try:
+                self.runtime.resources.close()
+            finally:
+                try:
+                    fcntl.flock(self._lock_file.fileno(), fcntl.LOCK_UN)
+                finally:
+                    self._lock_file.close()
 
     def _pool_stats(self) -> dict[str, Any]:
         pool = self.runtime.pool
