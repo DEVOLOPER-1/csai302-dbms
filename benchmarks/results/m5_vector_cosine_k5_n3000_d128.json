@@ -1,0 +1,70 @@
+{
+  "name": "m5_vector_cosine_k5_n3000_d128",
+  "dataset_source": "data/samples/tickets.csv",
+  "dataset_size": 3000,
+  "config": {
+    "execution": "one process, full scan of vectors read from disk",
+    "suite": "3_vector_search",
+    "metric": "cosine",
+    "k": 5,
+    "vectors": 3000,
+    "dimension": 128,
+    "embedding_ms_excluded": 58.4,
+    "store_build_ms_excluded": 5550.1,
+    "operations_per_run": 3
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m5_distributed_bench.py",
+    "--seed",
+    "302",
+    "--suite",
+    "vector"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    785.4074,
+    784.978,
+    790.8601,
+    849.2952,
+    925.6105
+  ],
+  "mean_ms": 827.2302,
+  "stdev_ms": 61.2836,
+  "median_ms": 790.8601,
+  "p95_ms": 910.3474,
+  "throughput_ops_per_sec": 3.63,
+  "correctness": [
+    {
+      "name": "top_k_matches_full_sort",
+      "passed": true,
+      "detail": "3 queries, top 5 of 3000: same ids, order, and scores; 1 run(s) verified"
+    },
+    {
+      "name": "all_vectors_stored",
+      "passed": true,
+      "detail": "3000 vectors stored; 1 run(s) verified"
+    },
+    {
+      "name": "operation_results",
+      "passed": true,
+      "detail": "6 run(s) as expected"
+    }
+  ],
+  "environment": {
+    "os_system": "Darwin",
+    "os_release": "25.6.0",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count": 8,
+    "total_ram_bytes": null,
+    "python_version": "3.14.6",
+    "git_commit": "cd27d15",
+    "timestamp_utc": "2026-12-22T17:59:37.387489+00:00"
+  }
+}

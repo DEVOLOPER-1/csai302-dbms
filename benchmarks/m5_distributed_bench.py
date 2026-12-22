@@ -2,7 +2,8 @@
 
 Suite 1 (``scaling``) measures the cost of sharding and replication. Suite 2
 (``consensus``) compares one durable node, Raft, and two-phase commit on the same
-three-row transaction, and measures Raft failover and catch-up.
+three-row transaction, and measures Raft failover and catch-up. Suite 3 (``vector``)
+measures exact top-k search over knowledge-base articles and tickets.
 
 Every node runs in one process and is visited in turn, without network delay. The
 numbers therefore show protocol and disk overhead, not parallel speed-up. Raft elections
@@ -14,10 +15,13 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 import random
 import shutil
+import struct
 import sys
 import tempfile
+import time
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import ExitStack
 from dataclasses import dataclass, replace
@@ -36,6 +40,8 @@ from dbcore.distributed import (
     TwoPhaseCoordinator,
 )
 from dbcore.types import Record
+from dbcore.vector import DistanceMetric, ExactVectorIndex, SearchHit, VectorStore
+from ticketdesk.knowledge import hashed_bow_vector, load_kb_jsonl
 from ticketdesk.schema import AGENT_ACTIONS_SCHEMA, TICKET_EVENTS_SCHEMA, TICKETS_SCHEMA
 
 try:
@@ -67,6 +73,13 @@ TRANSACTIONS = 100
 LONG_LOG = 500
 LONG_LOG_TRANSACTIONS = 20
 FAILOVER_LOG = 100
+
+# Suite 3: a query is the text of one ticket.
+KB_SOURCE = "data/samples/kb_articles.jsonl"
+TICKET_COUNTS = (1000, 3000)
+DIMENSIONS = (32, 64, 128)
+TOP_K = (5, 10)
+QUERIES = 3
 
 type Transaction = dict[str, Record]
 
@@ -109,6 +122,7 @@ def _measure[T](
     operations: int,
     dataset_size: int,
     config: Mapping[str, object],
+    dataset_source: str = TICKETS_SOURCE,
 ) -> BenchmarkResult:
     """Time ``action`` alone; the prepared subjects are verified afterwards.
 
@@ -124,9 +138,9 @@ def _measure[T](
         name=name,
         fn=run_once,
         operations_per_run=operations,
-        dataset_source=TICKETS_SOURCE,
+        dataset_source=dataset_source,
         dataset_size=dataset_size,
-        config={**config, "operations_per_run": operations, "execution": EXECUTION},
+        config={"execution": EXECUTION, **config, "operations_per_run": operations},
         seed=settings.seed,
         command=settings.command,
         warmup_runs=settings.warmup,
@@ -611,7 +625,134 @@ def run_consensus_suite(settings: Settings, tickets: Sequence[Record]) -> list[B
     return results
 
 
-SUITES = {"scaling": run_scaling_suite, "consensus": run_consensus_suite}
+# Suite 3: exact top-k vector search
+
+
+def _ticket_text(ticket: Record) -> str:
+    return " ".join(str(ticket[name]) for name in ("subject", "message", "product"))
+
+
+def _full_sort(
+    vectors: Mapping[str, Sequence[float]],
+    query: Sequence[float],
+    k: int,
+    metric: DistanceMetric,
+) -> list[tuple[str, float]]:
+    """Score every source vector and sort them all, without using the engine."""
+    size = f"<{len(query)}f"
+    norm = math.sqrt(math.fsum(value * value for value in query))
+    ranked = []
+    for item_id, source in vectors.items():
+        vector = struct.unpack(size, struct.pack(size, *source))  # Stored as float32.
+        if metric == DistanceMetric.COSINE:
+            length = norm * math.sqrt(math.fsum(value * value for value in vector))
+            dot = math.fsum(a * b for a, b in zip(query, vector, strict=True))
+            score = dot / length if length else 0.0
+            ranked.append((-score, item_id, score))
+        else:
+            score = math.sqrt(math.fsum((a - b) ** 2 for a, b in zip(query, vector, strict=True)))
+            ranked.append((score, item_id, score))
+    return [(item_id, score) for _, item_id, score in sorted(ranked)[:k]]
+
+
+def _measure_search(
+    settings: Settings,
+    index: ExactVectorIndex,
+    vectors: Mapping[str, Sequence[float]],
+    queries: Sequence[Sequence[float]],
+    metric: DistanceMetric,
+    k: int,
+    *,
+    source: str,
+    config: Mapping[str, object],
+) -> BenchmarkResult:
+    """Time all queries, then compare every run with a full sort of the source vectors."""
+    answers: list[list[list[SearchHit]]] = []
+
+    def search_all(index: ExactVectorIndex) -> bool:
+        answers.append([index.search(query, k=k, metric=metric) for query in queries])
+        return True
+
+    def verify(index: ExactVectorIndex) -> list[CorrectnessCheck]:
+        expected = [_full_sort(vectors, query, k, metric) for query in queries]
+        found = [[[(hit.item_id, hit.score) for hit in hits] for hits in run] for run in answers]
+        return [
+            CorrectnessCheck(
+                "top_k_matches_full_sort",
+                all(run == expected for run in found),
+                f"{len(queries)} queries, top {k} of {len(vectors)}: same ids, order, and scores",
+            ),
+            CorrectnessCheck(
+                "all_vectors_stored",
+                index.store.count() == len(vectors),
+                f"{index.store.count()} vectors stored",
+            ),
+        ]
+
+    return _measure(
+        settings,
+        f"m5_vector_{metric.value}_k{k}_n{len(vectors)}_d{index.store.dimension}",
+        [index],
+        search_all,
+        verify,
+        operations=len(queries),
+        dataset_size=len(vectors),
+        dataset_source=source,
+        config={
+            "suite": "3_vector_search",
+            "execution": "one process, full scan of vectors read from disk",
+            "metric": metric.value,
+            "k": k,
+            "vectors": len(vectors),
+            "dimension": index.store.dimension,
+            **config,
+        },
+    )
+
+
+def run_vector_suite(settings: Settings, tickets: Sequence[Record]) -> list[BenchmarkResult]:
+    """Measure search latency by vector count, dimension, metric, and k."""
+    articles = {
+        article.doc_id: " ".join((article.title, article.body_markdown, *article.tags))
+        for article in load_kb_jsonl(ROOT / KB_SOURCE)
+    }
+    texts = {str(ticket["ticket_id"]): _ticket_text(ticket) for ticket in tickets}
+    datasets = [(KB_SOURCE, articles)] + [
+        (TICKETS_SOURCE, dict(list(texts.items())[:count])) for count in TICKET_COUNTS
+    ]
+    asked = random.Random(settings.seed).sample(list(texts.values()), QUERIES)
+    results = []
+    for dimension in DIMENSIONS:
+        queries = [hashed_bow_vector(text, dimension) for text in asked]
+        for source, items in datasets:
+            start = time.perf_counter()
+            vectors = {key: hashed_bow_vector(text, dimension) for key, text in items.items()}
+            embedded = time.perf_counter()
+            with tempfile.TemporaryDirectory() as directory:
+                store = VectorStore(Path(directory), dimension)
+                for key, vector in vectors.items():
+                    store.upsert(key, vector)
+                # Setup costs are recorded once and are not part of the search timing.
+                setup = {
+                    "embedding_ms_excluded": round((embedded - start) * 1000, 1),
+                    "store_build_ms_excluded": round((time.perf_counter() - embedded) * 1000, 1),
+                }
+                index = ExactVectorIndex(VectorStore(Path(directory), dimension))
+                results += [
+                    _measure_search(
+                        settings, index, vectors, queries, metric, k, source=source, config=setup
+                    )
+                    for metric in DistanceMetric
+                    for k in TOP_K
+                ]
+    return results
+
+
+SUITES = {
+    "scaling": run_scaling_suite,
+    "consensus": run_consensus_suite,
+    "vector": run_vector_suite,
+}
 
 
 def main(argv: Sequence[str] | None = None) -> int:

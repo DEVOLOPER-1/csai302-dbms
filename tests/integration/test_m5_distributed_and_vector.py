@@ -2,12 +2,14 @@
 
 Three nodes each hold a replica of three shards. A shard is a Raft group whose replicated
 commands drive one ``TwoPCParticipant`` per replica, so prepared and committed state
-survives the loss of any single node. The exact vector search part is added with #36.
+survives the loss of any single node. Every node also stores the knowledge-base vectors.
 """
 
 from __future__ import annotations
 
 import csv
+import math
+import struct
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from itertools import islice
 from pathlib import Path
@@ -28,15 +30,19 @@ from dbcore.distributed import (
     Vote,
 )
 from dbcore.types import Record
+from dbcore.vector import DistanceMetric, ExactVectorIndex, VectorStore
+from ticketdesk.knowledge import hashed_bow_vector, load_kb_jsonl
 from ticketdesk.schema import AGENT_ACTIONS_SCHEMA, TICKET_EVENTS_SCHEMA, TICKETS_SCHEMA
 
-TICKETS_PATH = Path(__file__).resolve().parents[2] / "data" / "samples" / "tickets.csv"
+SAMPLES = Path(__file__).resolve().parents[2] / "data" / "samples"
+TICKETS_PATH = SAMPLES / "tickets.csv"
 SCHEMAS = {
     schema.name: schema for schema in (TICKETS_SCHEMA, AGENT_ACTIONS_SCHEMA, TICKET_EVENTS_SCHEMA)
 }
 NODES = ("n0", "n1", "n2")
 SHARDS = 3
 NUM_TICKETS = 90
+DIMENSION = 64
 
 
 class RaftShard:
@@ -190,7 +196,9 @@ def cluster(tmp_path: Path, tickets: dict[str, Record]) -> Iterator[EvaCluster]:
             node.kill()
 
 
-def _escalation(cluster: EvaCluster, ticket: Record) -> list[ShardOperation]:
+def _escalation(
+    cluster: EvaCluster, ticket: Record, article_id: str = "A0016"
+) -> list[ShardOperation]:
     """Escalate a ticket: its update, action, and event are on three different shards."""
     ticket_id = str(ticket["ticket_id"])
     used = {cluster.shard_of(ticket_id).shard_id}
@@ -206,7 +214,7 @@ def _escalation(cluster: EvaCluster, ticket: Record) -> list[ShardOperation]:
         "ticket_id": ticket_id,
         "action_type": "escalate",
         "category": "billing",
-        "cited_article_id": "A0016",
+        "cited_article_id": article_id,
         "confidence": 0.92,
         "needs_human_review": True,
         "rationale": "High priority escalation",
@@ -217,7 +225,7 @@ def _escalation(cluster: EvaCluster, ticket: Record) -> list[ShardOperation]:
         "ticket_id": ticket_id,
         "stage": "guardrail",
         "actor": "hmas-moe",
-        "payload_summary": "Escalated with citation A0016",
+        "payload_summary": f"Escalated with citation {article_id}",
         "created_at": ticket["created_at"],
     }
     return [
@@ -330,3 +338,63 @@ def test_shard_without_quorum_aborts_the_whole_transaction(
     assert cluster.coordinator.recover_pending() == {"no-quorum": DTxState.ABORTED}
     assert cluster.contents() == _initial(tickets)
     assert cluster.execute(ops) == DTxState.COMMITTED
+
+
+def _nearest(
+    vectors: dict[str, tuple[float, ...]],
+    query: Sequence[float],
+    k: int,
+    metric: DistanceMetric,
+) -> list[tuple[str, float]]:
+    """Rank every article without the engine: best score first, then by article id."""
+    size = f"<{DIMENSION}f"
+    ranked = []
+    for article_id, source in vectors.items():
+        vector = struct.unpack(size, struct.pack(size, *source))  # Stored as float32.
+        score = math.dist(query, vector)
+        if metric == DistanceMetric.COSINE:
+            dot = math.fsum(a * b for a, b in zip(query, vector, strict=True))
+            score = dot / (math.hypot(*query) * math.hypot(*vector))
+        ranked.append((article_id, score))
+    sign = -1 if metric == DistanceMetric.COSINE else 1
+    # Rounding keeps equal scores equal when they are computed in a different way.
+    return sorted(ranked, key=lambda item: (sign * round(item[1], 12), item[0]))[:k]
+
+
+def test_escalation_cites_the_nearest_article_and_search_survives_a_crash(
+    cluster: EvaCluster, tickets: dict[str, Record], tmp_path: Path
+) -> None:
+    vectors = {
+        article.doc_id: hashed_bow_vector(
+            " ".join((article.title, article.body_markdown, *article.tags)), DIMENSION
+        )
+        for article in load_kb_jsonl(SAMPLES / "kb_articles.jsonl")
+    }
+    assert len(vectors) == 160
+    for name in NODES:
+        store = VectorStore(tmp_path / "vectors" / name, DIMENSION)
+        for article_id, vector in vectors.items():
+            store.upsert(article_id, vector)
+
+    ticket = next(iter(tickets.values()))
+    query = hashed_bow_vector(f"{ticket['subject']} {ticket['message']}", DIMENSION)
+
+    def search_live_nodes(k: int, metric: DistanceMetric) -> list[str]:
+        """Search each live node's reopened store and require the exact answer from all."""
+        expected = _nearest(vectors, query, k, metric)
+        for name in sorted(cluster.alive):
+            index = ExactVectorIndex(VectorStore(tmp_path / "vectors" / name, DIMENSION))
+            hits = index.search(query, k=k, metric=metric)
+            assert [hit.item_id for hit in hits] == [article_id for article_id, _ in expected]
+            assert [hit.score for hit in hits] == pytest.approx([score for _, score in expected])
+        return [article_id for article_id, _ in expected]
+
+    cited = search_live_nodes(5, DistanceMetric.COSINE)[0]
+    ops = _escalation(cluster, ticket, cited)
+    assert cluster.execute(ops) == DTxState.COMMITTED
+    cluster.kill(cluster.shard_of(ops[1].key).leader().node_id)
+
+    assert search_live_nodes(5, DistanceMetric.COSINE)[0] == cited
+    for metric in DistanceMetric:
+        search_live_nodes(10, metric)
+    assert cluster.contents()["agent_actions"][ops[1].key]["cited_article_id"] == cited

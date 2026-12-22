@@ -1,6 +1,6 @@
 # Milestone 5: distributed layer and exact vector baseline
 
-Status: In progress. Everything except vector search (#36) and its #37 benchmark is complete.
+Status: Completed.
 
 Internal deadline: end of Week 13. Rubric weight: 20 marks out of 100.
 
@@ -17,8 +17,8 @@ Internal deadline: end of Week 13. Rubric weight: 20 marks out of 100.
 - [x] (#33, `@mosherby10`) Implement `ClusterNode`, fault-injectable `InProcessNetwork` (`src/dbcore/distributed/node.py`), and `HashShardRouter` / `KeyShardRouter` / `ReplicatedShardGroup` (`src/dbcore/distributed/sharding.py`) (4 marks).
 - [x] (#34, `@HadySaeedcs`) Implement `RaftNode` and `RaftCluster` in `src/dbcore/distributed/raft.py` with leader election, log replication, quorum commits, and partition safety (4 marks).
 - [x] (#35, `@DEVOLOPER-1`) Implement durable `TwoPhaseCoordinator` and `TwoPCParticipant` in `src/dbcore/distributed/twopc.py` with crash recovery (4 marks).
-- [ ] (#36, `@Mohamed0-0Mourad`) Implement persistent `VectorStore` (`src/dbcore/vector/store.py`) and `ExactVectorIndex` (`src/dbcore/vector/exact.py`) for exact cosine and Euclidean top-k search (4 marks).
-- [ ] (#37, `@Mohamed0-0Mourad`, `@mosherby10`) Add end-to-end cluster + vector test (`tests/integration/test_m5_distributed_and_vector.py`), run 5-run `benchmarks/m5_distributed_bench.py`, and plot results in `notebooks/06_m5_distributed_benchmarks.py` (4 marks).
+- [x] (#36, `@Mohamed0-0Mourad`) Implement persistent `VectorStore` (`src/dbcore/vector/store.py`) and `ExactVectorIndex` (`src/dbcore/vector/exact.py`) for exact cosine and Euclidean top-k search (4 marks).
+- [x] (#37, `@Mohamed0-0Mourad`, `@mosherby10`) Add end-to-end cluster + vector test (`tests/integration/test_m5_distributed_and_vector.py`), run 5-run `benchmarks/m5_distributed_bench.py`, and plot results in `notebooks/06_m5_distributed_benchmarks.py` (4 marks).
 
 ## Required evidence
 
@@ -38,10 +38,10 @@ Internal deadline: end of Week 13. Rubric weight: 20 marks out of 100.
 
 ## Cluster test and benchmark results (#37)
 
-`tests/integration/test_m5_distributed_and_vector.py` runs three nodes that each hold a Raft replica of three shards of EVA tickets. Raft commands drive the two-phase commit participants, so one escalation updates a ticket on one shard and inserts its action and event on the other two. The tests cover a leader crash and rejoin, a rejected transaction, a coordinator crash after the decision, and a shard without a majority.
+`tests/integration/test_m5_distributed_and_vector.py` runs three nodes that each hold a Raft replica of three shards of EVA tickets. Raft commands drive the two-phase commit participants, so one escalation updates a ticket on one shard and inserts its action and event on the other two. The tests cover a leader crash and rejoin, a rejected transaction, a coordinator crash after the decision, a shard without a majority, and an escalation that cites the article found by exact vector search on every live node.
 
 - Command: `uv run python benchmarks/m5_distributed_bench.py --seed 302` (1 warm-up and 5 measured runs on an 8-CPU arm64 Mac)
-- Raw outputs: [benchmarks/results](../../benchmarks/results/) (`m5_*.json`, 27 files, all correctness checks passed)
+- Raw outputs: [benchmarks/results](../../benchmarks/results/) (`m5_*.json`, 63 files, all correctness checks passed)
 - Notebook: [06_m5_distributed_benchmarks.py](../../notebooks/06_m5_distributed_benchmarks.py)
 
 All nodes run in one process and are visited in turn, without network delay. The results show protocol and disk cost, not parallel speed-up.
@@ -71,3 +71,22 @@ Milliseconds per three-row transaction:
 - Two-phase commit costs about 11% more than one node. The work is not identical: two-phase commit writes extra log records, but each shard saves a smaller catalog.
 - Raft slows down as its log grows, because each save rewrites the whole log.
 - After a leader crash, electing a new leader and committing through it takes 37 ms of compute plus 10 to 12 logical clock ticks. The crashed node catches up in 17 ms. Ticks do not wait in real time, so a deployment adds the tick count times its tick length.
+
+Median milliseconds per exact top-k query:
+
+| Vectors | Dimensions | Cosine, top 5 | Cosine, top 10 | Euclidean, top 5 | Euclidean, top 10 |
+| --- | --- | --- | --- | --- | --- |
+| 160 articles | 32 | 9.6 | 9.7 | 9.4 | 9.3 |
+| 160 articles | 64 | 10.8 | 10.8 | 10.4 | 10.5 |
+| 160 articles | 128 | 13.0 | 13.0 | 12.4 | 12.3 |
+| 1,000 tickets | 32 | 61.7 | 69.6 | 60.7 | 60.3 |
+| 1,000 tickets | 64 | 69.3 | 69.1 | 66.5 | 68.2 |
+| 1,000 tickets | 128 | 83.0 | 82.6 | 78.7 | 78.9 |
+| 3,000 tickets | 32 | 197.9 | 197.9 | 194.1 | 193.1 |
+| 3,000 tickets | 64 | 219.2 | 228.7 | 210.8 | 212.7 |
+| 3,000 tickets | 128 | 263.6 | 261.9 | 255.5 | 249.3 |
+
+- Every search returned the same ids, order, and scores as a full sort of the source vectors.
+- Search time grows with the number of vectors, because an exact search scores all of them. The metric and `k` change it little.
+- Four times as many dimensions take about 1.3 times as long. Reading vectors took 88% of the time at 32 dimensions and 70% at 128 in a separate check with 1,000 vectors, because each vector is its own file.
+- Creating vectors from text and storing them is excluded from these times and recorded in each result file. The vectors are hashed word counts, so they measure exactness and speed, not search relevance.

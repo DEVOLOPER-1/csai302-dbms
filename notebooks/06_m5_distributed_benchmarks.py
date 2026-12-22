@@ -35,7 +35,7 @@ def _(Path, json, mo):
         _ram = f"{_ram_bytes / 1024**3:.1f} GiB RAM, " if _ram_bytes else ""
         _overview = mo.md(
             f"""
-# M5 Distributed Benchmark Results
+# M5 Distributed and Vector Benchmark Results
 
 - **Protocol**: {_first["warmup_runs"]} warm-up + {_first["measured_runs"]} measured runs |
   **Seed**: `{_first["seed"]}` | **Files**: `{len(results)}` scenarios
@@ -91,6 +91,8 @@ def _(mo, pl, results):
                 ),
                 mo.md("## Suite 2: One Node, Raft, and Two-Phase Commit"),
                 _table("2_consensus", ["protocol", "nodes", "initial_log_entries"]),
+                mo.md("## Suite 3: Exact Top-k Vector Search (3 queries per run)"),
+                _table("3_vector_search", ["metric", "k", "vectors", "dimension"]),
             ]
         )
     else:
@@ -197,8 +199,81 @@ def _(mo, per_operation, plt, results):
 
 
 @app.cell
+def _(mo, per_operation, plt, results):
+    _counts, _dimensions = [160, 1000, 3000], [32, 64, 128]
+    _colors = ["#1f77b4", "#ff7f0e", "#2ca02c"]
+    if "m5_vector_cosine_k5_n160_d32" not in results:
+        _chart3 = mo.md("Chart 3 renders once the vector results are available.")
+    else:
+        _fig3, _axes = plt.subplots(1, 3, figsize=(15, 4.6), sharey=True)
+        for _ax, _metric in zip(_axes[:2], ["cosine", "euclidean"], strict=True):
+            for _dimension, _color in zip(_dimensions, _colors, strict=True):
+                _latency = [
+                    per_operation(results[f"m5_vector_{_metric}_k5_n{_count}_d{_dimension}"])
+                    for _count in _counts
+                ]
+                _ax.errorbar(
+                    _counts,
+                    [_mean for _mean, _ in _latency],
+                    yerr=[_dev for _, _dev in _latency],
+                    marker="o",
+                    capsize=3,
+                    color=_color,
+                    label=f"{_dimension} dimensions",
+                )
+            _ax.set_xticks(_counts)
+            _ax.set_xlabel("Stored vectors (160 articles, then tickets)")
+            _ax.set_title(f"{_metric.capitalize()}, top 5", fontsize=10)
+        for _offset, (_metric, _k, _color) in enumerate(
+            [
+                ("cosine", 5, "#1f77b4"),
+                ("cosine", 10, "#aec7e8"),
+                ("euclidean", 5, "#d62728"),
+                ("euclidean", 10, "#ff9896"),
+            ]
+        ):
+            _latency = [
+                per_operation(results[f"m5_vector_{_metric}_k{_k}_n3000_d{_dimension}"])
+                for _dimension in _dimensions
+            ]
+            _axes[2].bar(
+                [_index + (_offset - 1.5) * 0.2 for _index in range(len(_dimensions))],
+                [_mean for _mean, _ in _latency],
+                yerr=[_dev for _, _dev in _latency],
+                capsize=2,
+                width=0.2,
+                color=_color,
+                label=f"{_metric}, top {_k}",
+            )
+        _axes[2].set_xticks(range(len(_dimensions)))
+        _axes[2].set_xticklabels([str(_dimension) for _dimension in _dimensions])
+        _axes[2].set_xlabel("Dimensions")
+        _axes[2].set_title("3,000 tickets by metric and k", fontsize=10)
+        _axes[2].margins(y=0.3)
+        for _ax in _axes:
+            _ax.set_ylabel("Mean latency per query (ms, lower is better)")
+            _ax.tick_params(labelleft=True)
+            _ax.set_ylim(bottom=0)
+            _ax.legend(fontsize=8, loc="upper left")
+            _ax.grid(axis="y", linestyle="--", alpha=0.35)
+        _fig3.suptitle("Chart 3: Exact Top-k Search Latency by Vector Count and Dimension")
+        _fig3.tight_layout()
+        _chart3 = _fig3
+
+    _chart3
+    return
+
+
+@app.cell
 def _(mo, results):
-    if not {"m5_scaling_batch_write_s1_rf1", "m5_commit_single_node"} <= results.keys():
+    if (
+        not {
+            "m5_scaling_batch_write_s1_rf1",
+            "m5_commit_single_node",
+            "m5_vector_cosine_k5_n160_d32",
+        }
+        <= results.keys()
+    ):
         _findings = mo.md("")
     else:
 
@@ -239,6 +314,13 @@ All values are medians, so a single slow run does not distort them.
 - **Failover**: electing a new leader and committing through it took
   `{_failover["median_ms"]:.0f}` ms of compute plus {min(_ticks)} to {max(_ticks)} logical clock
   ticks. The ticks do not wait in real time, so a deployment adds ticks times its tick length.
+- **Vector search**: at 64 dimensions, one cosine top-5 query took
+  `{_ms("m5_vector_cosine_k5_n160_d64"):.0f}` ms over 160 articles and
+  `{_ms("m5_vector_cosine_k5_n3000_d64"):.0f}` ms over 3,000 tickets, because an exact search
+  scores every vector. Going from 32 to 128 dimensions took only
+  `{_ratio("m5_vector_cosine_k5_n3000_d128", "m5_vector_cosine_k5_n3000_d32"):.2f}x` the time,
+  since each vector is read from its own file. All results equal a full sort of the source
+  vectors. Creating the vectors and storing them is not part of these times.
 """
         )
 
