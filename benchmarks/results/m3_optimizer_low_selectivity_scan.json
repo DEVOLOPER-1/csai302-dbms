@@ -1,0 +1,56 @@
+{
+  "name": "m3_optimizer_low_selectivity_scan",
+  "dataset_source": "eva_and_tpch_sf0.01",
+  "dataset_size": 3000,
+  "config": {
+    "suite": "optimizer_cost",
+    "query_label": "low_selectivity_scan",
+    "estimated_cost": 1640.0,
+    "estimated_rows": 1000,
+    "root_operator": "FilterNode",
+    "explain_ascii": "Filter (priority = 'high') [est_rows=1000, cost=1640.00]\n\u2514\u2500 TableScan (tickets) [est_rows=3000, cost=1490.00]",
+    "explain_mermaid": "flowchart TD\n    n0[\"Filter (priority = 'high') [est_rows=1000, cost=1640.00]\"]\n    n1[\"TableScan (tickets) [est_rows=3000, cost=1490.00]\"]\n    n0 --> n1"
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m3_query_bench.py",
+    "--seed=302",
+    "--runs=5"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    8.7315,
+    7.4917,
+    7.6926,
+    16.0557,
+    9.0696
+  ],
+  "mean_ms": 9.8082,
+  "stdev_ms": 3.5559,
+  "median_ms": 8.7315,
+  "p95_ms": 14.6585,
+  "throughput_ops_per_sec": 101.96,
+  "correctness": [
+    {
+      "name": "low_sel_scan_count",
+      "passed": true,
+      "detail": "low-selectivity priority='high' scan"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-56-generic",
+    "machine": "x86_64",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "cpu_count": 24,
+    "total_ram_bytes": 32787660800,
+    "python_version": "3.14.4",
+    "git_commit": "26f32f4",
+    "timestamp_utc": "2026-12-22T17:01:28.893341+00:00"
+  }
+}

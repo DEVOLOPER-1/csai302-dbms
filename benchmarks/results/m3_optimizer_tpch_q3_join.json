@@ -1,0 +1,56 @@
+{
+  "name": "m3_optimizer_tpch_q3_join",
+  "dataset_source": "eva_and_tpch_sf0.01",
+  "dataset_size": 7650,
+  "config": {
+    "suite": "optimizer_cost",
+    "query_label": "tpch_q3_join",
+    "estimated_cost": 3189.5,
+    "estimated_rows": 1,
+    "root_operator": "LimitNode",
+    "explain_ascii": "Limit (limit=10) [est_rows=1, cost=3189.50]\n\u2514\u2500 Sort (revenue DESC, l_orderkey ASC) [est_rows=1, cost=3189.50]\n   \u2514\u2500 Aggregate (group_by=l_orderkey; aggs=SUM(l_extendedprice * 1 - l_extendedprice * l_discount)) [est_rows=1, cost=3189.50]\n      \u2514\u2500 HashJoin (orders.o_orderkey = lineitem.l_orderkey, build=left) [est_rows=6000, cost=2709.50]\n         \u251c\u2500 HashJoin (customer.c_custkey = orders.o_custkey, build=left) [est_rows=1500, cost=439.50]\n         \u2502  \u251c\u2500 TableScan (customer) [est_rows=150, cost=37.50]\n         \u2502  \u2514\u2500 TableScan (orders) [est_rows=1500, cost=305.00]\n         \u2514\u2500 TableScan (lineitem) [est_rows=6000, cost=1840.00]",
+    "explain_mermaid": "flowchart TD\n    n0[\"Limit (limit=10) [est_rows=1, cost=3189.50]\"]\n    n1[\"Sort (revenue DESC, l_orderkey ASC) [est_rows=1, cost=3189.50]\"]\n    n2[\"Aggregate (group_by=l_orderkey; aggs=SUM(l_extendedprice * 1 - l_extendedprice * l_discount)) [est_rows=1, cost=3189.50]\"]\n    n3[\"HashJoin (orders.o_orderkey = lineitem.l_orderkey, build=left) [est_rows=6000, cost=2709.50]\"]\n    n4[\"HashJoin (customer.c_custkey = orders.o_custkey, build=left) [est_rows=1500, cost=439.50]\"]\n    n5[\"TableScan (customer) [est_rows=150, cost=37.50]\"]\n    n4 --> n5\n    n6[\"TableScan (orders) [est_rows=1500, cost=305.00]\"]\n    n4 --> n6\n    n3 --> n4\n    n7[\"TableScan (lineitem) [est_rows=6000, cost=1840.00]\"]\n    n3 --> n7\n    n2 --> n3\n    n1 --> n2\n    n0 --> n1"
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m3_query_bench.py",
+    "--seed=302",
+    "--runs=5"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    33.3502,
+    29.6968,
+    33.7225,
+    30.8379,
+    28.8965
+  ],
+  "mean_ms": 31.3008,
+  "stdev_ms": 2.1583,
+  "median_ms": 30.8379,
+  "p95_ms": 33.648,
+  "throughput_ops_per_sec": 31.95,
+  "correctness": [
+    {
+      "name": "tpch_q3_parity",
+      "passed": true,
+      "detail": "TPC-H Q3 matches ground truth"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-56-generic",
+    "machine": "x86_64",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "cpu_count": 24,
+    "total_ram_bytes": 32787660800,
+    "python_version": "3.14.4",
+    "git_commit": "26f32f4",
+    "timestamp_utc": "2026-12-22T17:01:29.182119+00:00"
+  }
+}
