@@ -6,12 +6,16 @@ import math
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
+from typing import Literal
 
 from dbcore.catalog import ColumnDef
 from dbcore.errors import CatalogError, QuerySyntaxError
 from dbcore.indexing import BPlusTreeIndex, Index, LSMTreeIndex
 from dbcore.indexing.selector import IndexSelector
+from dbcore.query.explain import format_plan_ascii, format_plan_mermaid
 from dbcore.query.parser import ParsedQuery, parse
+from dbcore.query.planner import CostBasedOptimizer, IndexScanNode, PlanNode
+from dbcore.query.stats import TableStats, analyze_table
 from dbcore.storage.table import TableStore
 from dbcore.types import ColumnType, Record, RecordId, Value, WorkloadHint
 
@@ -79,11 +83,18 @@ class QueryExecutor:
         *,
         selector: IndexSelector | None = None,
         workload: WorkloadHint = WorkloadHint.MIXED,
+        optimizer: CostBasedOptimizer | None = None,
     ) -> None:
         self.selector = selector if selector is not None else IndexSelector()
         self.workload = workload
+        self.optimizer = (
+            optimizer
+            if optimizer is not None
+            else CostBasedOptimizer(selector=self.selector, workload=self.workload)
+        )
         self._tables: dict[str, TableStore] = {}
         self._indexes: dict[tuple[str, str], dict[str, Index]] = {}
+        self._stats: dict[str, TableStats] = {}
 
     def parse(self, statement: str) -> ParsedQuery:
         return parse(statement)
@@ -95,7 +106,50 @@ class QueryExecutor:
             self._indexes = {
                 key: value for key, value in self._indexes.items() if key[0] != table_name
             }
+            self._stats.pop(table_name, None)
         self._tables[table_name] = store
+
+    def analyze(self, table_name: str) -> TableStats:
+        """Scan ``table_name`` once and cache its TableStats for cost-based planning."""
+        stats = analyze_table(self._table(table_name))
+        self._stats[table_name] = stats
+        return stats
+
+    def plan(self, statement: str | ParsedQuery) -> PlanNode:
+        """Build a cost-based execution plan for a SQL string or ParsedQuery."""
+        query = self.parse(statement) if isinstance(statement, str) else statement
+        joins = tuple(getattr(query, "joins", ()) or ())
+        if not joins:
+            self._validate(query)
+        else:
+            self._table(query.table_name)
+            for join in joins:
+                self._table(join.table_name)
+
+        table_names = [query.table_name, *(join.table_name for join in joins)]
+        for name in table_names:
+            if name not in self._stats:
+                self.analyze(name)
+
+        return self.optimizer.optimize(
+            query,
+            table_stats=self._stats,
+            indexes=self._indexes,
+        )
+
+    def explain(
+        self,
+        statement: str | ParsedQuery,
+        *,
+        fmt: Literal["ascii", "mermaid"] = "ascii",
+    ) -> str:
+        """Format the optimizer's chosen plan as an ASCII tree or Mermaid flowchart."""
+        plan = self.plan(statement)
+        if fmt == "ascii":
+            return format_plan_ascii(plan)
+        if fmt == "mermaid":
+            return format_plan_mermaid(plan)
+        raise ValueError(f"Unsupported explain format: {fmt!r}")
 
     def _table(self, name: str) -> TableStore:
         try:
@@ -203,6 +257,22 @@ class QueryExecutor:
             return None
         available = self._indexes.get((query.table_name, query.predicate_column), {})
         if not available:
+            return None
+        if query.table_name in self._stats:
+            scan_plan = self.optimizer.plan_scan(
+                self._stats[query.table_name],
+                columns=query.columns,
+                predicate_column=query.predicate_column,
+                predicate_op=query.predicate_op,
+                predicate_value=query.predicate_value,
+                range_low=query.range_low,
+                range_high=query.range_high,
+                include_low=query.include_low,
+                include_high=query.include_high,
+                available_indexes=available,
+            )
+            if isinstance(scan_plan, IndexScanNode):
+                return scan_plan.index_kind, available[scan_plan.index_kind]
             return None
         preferred = self.selector.select_index_type(
             self.workload, range_queries_required=query.predicate_op == "range"
