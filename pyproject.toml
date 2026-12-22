@@ -16,6 +16,9 @@ dependencies = [
 [project.scripts]
 dbcore = "dbcore.cli:main"
 
+[project.entry-points."sqlalchemy.dialects"]
+dbcore = "dbcore.sqlalchemy_dialect:DBCoreDialect"
+
 [dependency-groups]
 dev = [
   "pytest>=8.3",
