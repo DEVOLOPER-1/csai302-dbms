@@ -144,6 +144,8 @@ class TwoPCParticipant:
         self._stores = dict(stores)
         self._mu = threading.Lock()
         self._staged: dict[str, list[ShardOperation]] = {}
+        # Prepared before a restart: their rows may already be on disk.
+        self._recovered: set[str] = set()
         self._locked_keys: dict[tuple[str, str], str] = {}
         self._final_state: dict[str, Literal["COMMITTED", "ABORTED"]] = {}
         self._replay_log()
@@ -175,20 +177,31 @@ class TwoPCParticipant:
             return Vote.COMMIT
 
     def commit(self, dtx_id: str) -> None:
-        """Idempotently apply staged operations to local TableStores and release locks."""
+        """Idempotently apply staged operations to local TableStores and release locks.
+
+        A failed commit leaves the transaction prepared, so it can be retried.
+        """
         with self._mu:
             if self._final_state.get(dtx_id) == "COMMITTED":
                 return
-            ops = self._staged.pop(dtx_id, [])
-            touched_tables: set[str] = set()
-            for op in ops:
-                store = self._stores[op.table_name]
-                store.insert_record(op.record)
-                touched_tables.add(op.table_name)
-            for table_name in touched_tables:
-                self._stores[table_name].flush()
+            ops = self._staged.get(dtx_id, [])
+            stores = {op.table_name: self._stores[op.table_name] for op in ops}
+            old_pages = {name: list(store.page_ids) for name, store in stores.items()}
+            try:
+                for op in ops:
+                    replace = op.op == "update" or dtx_id in self._recovered
+                    if not (replace and self._replace_row(stores[op.table_name], op.record)):
+                        stores[op.table_name].insert_record(op.record)
+                for store in stores.values():
+                    store.flush()
+                self._append_log({"event": "COMMITTED", "dtx_id": dtx_id})
+            except Exception:
+                for name, page_ids in old_pages.items():
+                    stores[name].page_ids = page_ids
+                raise
+            self._staged.pop(dtx_id, None)
+            self._recovered.discard(dtx_id)
             self._release_locks(dtx_id)
-            self._append_log({"event": "COMMITTED", "dtx_id": dtx_id})
             self._final_state[dtx_id] = "COMMITTED"
 
     def abort(self, dtx_id: str) -> None:
@@ -197,6 +210,7 @@ class TwoPCParticipant:
             if self._final_state.get(dtx_id) == "ABORTED":
                 return
             self._staged.pop(dtx_id, None)
+            self._recovered.discard(dtx_id)
             self._release_locks(dtx_id)
             self._append_log({"event": "ABORTED", "dtx_id": dtx_id})
             self._final_state[dtx_id] = "ABORTED"
@@ -207,8 +221,44 @@ class TwoPCParticipant:
         with self._mu:
             return set(self._staged)
 
+    @staticmethod
+    def _replace_row(store: TableStore, record: Record) -> bool:
+        """Replace the row with the same primary key; return False when there is none.
+
+        The page's rows are written to new pages, so the old version stays intact on disk
+        until ``flush`` publishes the new page list in the catalog.
+        """
+        key = store.schema.primary_key
+        if key is None:
+            return False
+        for row_id, row in store.scan([key]):
+            if row[key] != record[key]:
+                continue
+            batch = [item for rid, item in store.scan() if rid.page_id == row_id.page_id]
+            batch[int(row_id.slot_id)] = record
+            position, count = store.page_ids.index(row_id.page_id), len(store.page_ids)
+            store.insert_records(batch)
+            new_pages = store.page_ids[count:]
+            del store.page_ids[count:]
+            store.page_ids[position : position + 1] = new_pages
+            return True
+        return False
+
+    @staticmethod
+    def _can_update(
+        store: TableStore, op: ShardOperation, earlier: Sequence[ShardOperation]
+    ) -> bool:
+        """Check that the row exists, or that this transaction inserts it first."""
+        key = store.schema.primary_key
+        if key is None or str(op.record[key]) != op.key:
+            return False
+        return any(
+            item.table_name == op.table_name and item.record[key] == op.record[key]
+            for item in earlier
+        ) or any(row[key] == op.record[key] for _, row in store.scan([key]))
+
     def _validate_operations(self, dtx_id: str, operations: Sequence[ShardOperation]) -> bool:
-        for op in operations:
+        for index, op in enumerate(operations):
             store = self._stores.get(op.table_name)
             if store is None:
                 return False
@@ -220,6 +270,8 @@ class TwoPCParticipant:
                     return False
                 if not col.nullable and op.record[col.name] is None:
                     return False
+            if op.op == "update" and not self._can_update(store, op, operations[:index]):
+                return False
         return True
 
     def _release_locks(self, dtx_id: str) -> None:
@@ -247,14 +299,17 @@ class TwoPCParticipant:
                 if event == "PREPARED":
                     ops = [ShardOperation.from_dict(item) for item in rec.get("operations", [])]
                     self._staged[dtx_id] = ops
+                    self._recovered.add(dtx_id)
                     for op in ops:
                         self._locked_keys[(op.table_name, op.key)] = dtx_id
                 elif event == "COMMITTED":
                     self._staged.pop(dtx_id, None)
+                    self._recovered.discard(dtx_id)
                     self._release_locks(dtx_id)
                     self._final_state[dtx_id] = "COMMITTED"
                 elif event == "ABORTED":
                     self._staged.pop(dtx_id, None)
+                    self._recovered.discard(dtx_id)
                     self._release_locks(dtx_id)
                     self._final_state[dtx_id] = "ABORTED"
 
