@@ -1,6 +1,6 @@
 # Milestone 4: transaction and recovery system
 
-Status: Planned.
+Status: Completed.
 
 Internal deadline: end of Week 12. Rubric weight: 20 marks out of 100.
 
@@ -13,15 +13,22 @@ Internal deadline: end of Week 12. Rubric weight: 20 marks out of 100.
 
 ## Checklist
 
-- [ ] (#29, `@HadySaeedcs`) Define M4 transaction protocols in `src/dbcore/tx/__init__.py` and implement `TransactionManager` + `MVCCStore` in `src/dbcore/tx/mvcc.py` covering `READ_COMMITTED`, `REPEATABLE_READ`, and `SERIALIZABLE` (7 marks).
+- [x] (#29, `@HadySaeedcs`) Define M4 transaction protocols in `src/dbcore/tx/__init__.py` and implement `TransactionManager` + `MVCCStore` in `src/dbcore/tx/mvcc.py` covering `READ_COMMITTED`, `REPEATABLE_READ`, and `SERIALIZABLE` (7 marks).
 - [x] (#30, `@mosherby10`) Implement CRC32-framed `WALManager` (`src/dbcore/tx/wal.py`) and `ARIESRecoveryManager` (`src/dbcore/tx/recovery.py`) with Analysis, Redo, Undo, CLRs, and checkpoints (5 marks).
-- [ ] (#31, `@DEVOLOPER-1`) Implement thread-safe `LockManager` and wait-for graph deadlock detector in `src/dbcore/tx/locks.py` with `S -> X` upgrades and deterministic victim abort (4 marks).
-- [ ] (#32, `@Mohamed0-0Mourad`) Add EVA 3-table escalation ACID integration test (`tests/integration/test_m4_acid_eva.py`), run 5-run `benchmarks/m4_tx_bench.py`, and plot results in `notebooks/05_m4_tx_benchmarks.py` (4 marks).
+- [x] (#31, `@DEVOLOPER-1`) Implement thread-safe `LockManager` and wait-for graph deadlock detector in `src/dbcore/tx/locks.py` with `S -> X` upgrades and deterministic victim abort (4 marks).
+- [x] (#32, `@Mohamed0-0Mourad`) Add EVA 3-table escalation ACID integration test (`tests/integration/test_m4_acid_eva.py`), run 5-run `benchmarks/m4_tx_bench.py`, and plot results in `notebooks/05_m4_tx_benchmarks.py` (4 marks).
 
 ## Required evidence
 
 - Automated tests demonstrating dirty-read prevention, non-repeatable read differences between `READ_COMMITTED` and `REPEATABLE_READ`, write-skew abort under `SERIALIZABLE`, deadlock detection, and ARIES recovery across crashes before commit, after commit, and mid-recovery.
 - 5-run benchmark tables and Marimo charts reporting concurrent transaction throughput (`tx/sec`), deadlock/abort rates under contention, and ARIES recovery duration vs WAL log size.
+
+## Benchmark evidence
+
+- Concurrent throughput: `benchmarks/results/m4_concurrency_*.json`
+- Contention and isolation: `benchmarks/results/m4_contention_*.json`
+- ARIES recovery: `benchmarks/results/m4_recovery_*.json`
+- Analysis notebook: `notebooks/05_m4_tx_benchmarks.py`
 
 ## Write-ahead log and recovery design (#30)
 
