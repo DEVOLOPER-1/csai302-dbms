@@ -497,10 +497,19 @@ class LiveTicketDeskEngine:
             p6_start = _emit_start("db_write", "dbcore ACID Write & WAL")
             write_pool_before = self._pool_stats()
             t6 = time.perf_counter_ns()
+            effective_ticket_id = decision.target_ticket_id
+            effective_reply = decision.reply_text
             if decision.db_action != "none":
-                mutations_this_query = self._apply_db_action(
+                effective_ticket_id, mutations_this_query = self._apply_db_action(
                     trace_id, cleaned, decision, matched_ticket, query_vec
                 )
+                if (
+                    decision.should_reply
+                    and effective_reply
+                    and effective_ticket_id
+                    and effective_ticket_id not in effective_reply
+                ):
+                    effective_reply = f"{effective_reply} (Ticket ID: {effective_ticket_id})"
                 self._tx_committed += 1
                 write_status = "committed"
             else:
@@ -541,9 +550,9 @@ class LiveTicketDeskEngine:
                 "nprobe": nprobe,
                 "total_ms": total_ms,
                 "should_reply": decision.should_reply,
-                "reply_text": decision.reply_text,
+                "reply_text": effective_reply,
                 "db_action": decision.db_action,
-                "target_ticket_id": decision.target_ticket_id,
+                "target_ticket_id": effective_ticket_id,
                 "category": decision.category,
                 "priority": decision.priority,
                 "cited_article_id": decision.cited_article_id,
@@ -591,7 +600,7 @@ class LiveTicketDeskEngine:
         decision: AgentDecision,
         matched_ticket: dict[str, Any] | None,
         query_vec: Sequence[float],
-    ) -> list[dict[str, Any]]:
+    ) -> tuple[str, list[dict[str, Any]]]:
         """Persist ticket, label, agent_action, and ticket_event inside one SERIALIZABLE tx."""
         now_iso = datetime.now(UTC).isoformat()
         target_id = decision.target_ticket_id or (
@@ -600,70 +609,99 @@ class LiveTicketDeskEngine:
         mutations: list[dict[str, Any]] = []
 
         with self.pipeline.transactions.transaction(IsolationLevel.SERIALIZABLE) as txn:
-            existing_ticket = self.pipeline.transactions.read(txn, "tickets", target_id)
-            if existing_ticket is None:
-                new_ticket = {
-                    "ticket_id": target_id,
-                    "customer_id": "CUST-LIVE-WEB",
-                    "created_at": now_iso,
-                    "channel": "web_chat",
-                    "language": "ar"
-                    if any("\u0600" <= ch <= "\u06ff" for ch in user_query)
-                    else "en",
-                    "product": decision.category,
-                    "priority": decision.priority,
-                    "subject": user_query[:80],
-                    "message": user_query,
-                }
-                self.pipeline.transactions.insert(txn, "tickets", new_ticket)
-                mutations.append(
-                    {
-                        "trace_id": trace_id,
-                        "op": "INSERT",
-                        "table": "tickets",
-                        "key": target_id,
-                        "summary": f"priority={decision.priority}, subject={user_query[:48]}",
-                    }
-                )
-                # Ensure B+ Tree index reflects the new ticket key immediately.
-                self.runtime.ticket_vectors.upsert(
-                    target_id,
-                    query_vec,
-                    {"ticket_id": target_id, "customer_id": "CUST-LIVE-WEB", "created_at": now_iso},
-                )
-
-            existing_label = self.pipeline.transactions.read(txn, "ticket_labels", target_id)
-            is_escalated = decision.db_action == "escalate_ticket"
-            label_row = {
-                "ticket_id": target_id,
-                "category": decision.category,
-                "intent": decision.db_action,
-                "sentiment": "negative" if is_escalated else "neutral",
-                "resolution_time_hours": 0.0,
-                "is_escalated": is_escalated,
-            }
-            if existing_label is None:
-                self.pipeline.transactions.insert(txn, "ticket_labels", label_row)
-                mutations.append(
-                    {
-                        "trace_id": trace_id,
-                        "op": "INSERT",
-                        "table": "ticket_labels",
-                        "key": target_id,
-                        "summary": f"category={decision.category}, escalated={is_escalated}",
-                    }
-                )
+            if decision.db_action == "delete_ticket":
+                if self.pipeline.transactions.read(txn, "tickets", target_id) is not None:
+                    self.pipeline.transactions.delete(txn, "tickets", target_id)
+                    mutations.append(
+                        {
+                            "trace_id": trace_id,
+                            "op": "DELETE",
+                            "table": "tickets",
+                            "key": target_id,
+                            "summary": f"Removed ticket {target_id}",
+                        }
+                    )
+                    self.runtime.ticket_vectors.delete(target_id)
+                if self.pipeline.transactions.read(txn, "ticket_labels", target_id) is not None:
+                    self.pipeline.transactions.delete(txn, "ticket_labels", target_id)
+                    mutations.append(
+                        {
+                            "trace_id": trace_id,
+                            "op": "DELETE",
+                            "table": "ticket_labels",
+                            "key": target_id,
+                            "summary": f"Removed label for {target_id}",
+                        }
+                    )
+                is_escalated = False
             else:
-                self.pipeline.transactions.update(txn, "ticket_labels", target_id, label_row)
-                mutations.append(
-                    {
-                        "trace_id": trace_id,
-                        "op": "UPDATE",
-                        "table": "ticket_labels",
-                        "key": target_id,
-                        "summary": f"category={decision.category}, escalated={is_escalated}",
+                existing_ticket = self.pipeline.transactions.read(txn, "tickets", target_id)
+                if existing_ticket is None:
+                    new_ticket = {
+                        "ticket_id": target_id,
+                        "customer_id": "CUST-LIVE-WEB",
+                        "created_at": now_iso,
+                        "channel": "web_chat",
+                        "language": "ar"
+                        if any("\u0600" <= ch <= "\u06ff" for ch in user_query)
+                        else "en",
+                        "product": decision.category,
+                        "priority": decision.priority,
+                        "subject": user_query[:80],
+                        "message": user_query,
                     }
-                )
+                    self.pipeline.transactions.insert(txn, "tickets", new_ticket)
+                    mutations.append(
+                        {
+                            "trace_id": trace_id,
+                            "op": "INSERT",
+                            "table": "tickets",
+                            "key": target_id,
+                            "summary": f"priority={decision.priority}, subject={user_query[:48]}",
+                        }
+                    )
+                    self.runtime.ticket_vectors.upsert(
+                        target_id,
+                        query_vec,
+                        {
+                            "ticket_id": target_id,
+                            "customer_id": "CUST-LIVE-WEB",
+                            "created_at": now_iso,
+                        },
+                    )
+
+                existing_label = self.pipeline.transactions.read(txn, "ticket_labels", target_id)
+                is_escalated = decision.db_action == "escalate_ticket"
+                label_row = {
+                    "ticket_id": target_id,
+                    "category": decision.category,
+                    "intent": decision.db_action,
+                    "sentiment": "negative" if is_escalated else "neutral",
+                    "resolution_time_hours": 0.0,
+                    "is_escalated": is_escalated,
+                }
+                if existing_label is None:
+                    self.pipeline.transactions.insert(txn, "ticket_labels", label_row)
+                    mutations.append(
+                        {
+                            "trace_id": trace_id,
+                            "op": "INSERT",
+                            "table": "ticket_labels",
+                            "key": target_id,
+                            "summary": f"category={decision.category}, escalated={is_escalated}",
+                        }
+                    )
+                else:
+                    self.pipeline.transactions.update(txn, "ticket_labels", target_id, label_row)
+                    mutations.append(
+                        {
+                            "trace_id": trace_id,
+                            "op": "UPDATE",
+                            "table": "ticket_labels",
+                            "key": target_id,
+                            "summary": f"category={decision.category}, escalated={is_escalated}",
+                        }
+                    )
 
             action_id = f"ACT-{trace_id}"
             action_row = {
@@ -718,4 +756,4 @@ class LiveTicketDeskEngine:
             self._mutations.appendleft(mut)
             self.bus.publish("db_mutation", mut)
 
-        return mutations
+        return target_id, mutations

@@ -134,7 +134,7 @@
             <details class="options-drawer">
               <summary>
                 <span>Engine &amp; OpenRouter execution options</span>
-                <span class="options-summary-pill mono" id="options-summary">IVF-Flat (nprobe=4) &middot; openrouter/free &middot; 2-phase</span>
+                <span class="options-summary-pill mono" id="options-summary">IVF-Flat (nprobe=4) &middot; nemotron-3.5-lightning:free &middot; 2-phase</span>
               </summary>
               <fieldset class="controls-grid">
                 <legend class="visually-hidden">Engine and OpenRouter configuration</legend>
@@ -166,10 +166,12 @@
                 <div class="field" style="grid-column: 1 / -1;">
                   <label for="model-select">OpenRouter free model</label>
                   <select id="model-select" name="model">
-                    <option value="openrouter/free" selected>openrouter/free (auto)</option>
+                    <option value="nvidia/nemotron-3.5-lightning:free" selected>nemotron-3.5-lightning:free (fastest)</option>
+                    <option value="nvidia/nemotron-3.5-super-vl:free">nemotron-3.5-super-vl:free (structured)</option>
+                    <option value="nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free">nemotron-3-nano-30b:free</option>
+                    <option value="google/gemma-4-26b-a4b-it:free">gemma-4-26b-a4b-it:free</option>
                     <option value="google/gemma-4-31b-it:free">gemma-4-31b-it:free</option>
-                    <option value="z-ai/glm-5.3:free">glm-5.3:free</option>
-                    <option value="nvidia/nemotron-3-ultra-550b-a55b:free">nemotron-3-ultra:free</option>
+                    <option value="openrouter/free">openrouter/free (auto router)</option>
                   </select>
                 </div>
                 <div class="checkbox-row">

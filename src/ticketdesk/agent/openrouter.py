@@ -23,10 +23,20 @@ from ticketdesk.schema import EVA_PROFILE
 OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 FREE_MODEL_CHAIN: tuple[str, ...] = (
-    "openrouter/free",
+    "nvidia/nemotron-3.5-lightning:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "google/gemma-4-26b-a4b-it:free",
     "google/gemma-4-31b-it:free",
-    "z-ai/glm-5.3:free",
-    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "openrouter/free",
+)
+
+JSON_MODE_MODELS = frozenset(
+    {
+        "nvidia/nemotron-3.5-super-vl:free",
+        "google/gemma-4-26b-a4b-it:free",
+        "google/gemma-4-31b-it:free",
+    }
 )
 
 VALID_DB_ACTIONS = frozenset(
@@ -37,6 +47,7 @@ VALID_DB_ACTIONS = frozenset(
         "escalate_ticket",
         "reassign_ticket",
         "close_ticket",
+        "delete_ticket",
     }
 )
 
@@ -144,7 +155,7 @@ class OpenRouterClient:
         self,
         api_key: str | None = None,
         *,
-        default_model: str = "openrouter/free",
+        default_model: str = "nvidia/nemotron-3.5-lightning:free",
         timeout_seconds: float = 25.0,
         env_path: Path | None = None,
     ) -> None:
@@ -172,15 +183,18 @@ class OpenRouterClient:
         last_error: Exception | None = None
         start_ns = time.perf_counter_ns()
         for candidate in self._model_candidates(model):
-            payload = {
+            payload: dict[str, Any] = {
                 "model": candidate,
                 "messages": [
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt},
                 ],
                 "temperature": 0.1,
-                "max_tokens": 350,
+                "max_tokens": 1024,
+                "reasoning": {"enabled": False},
             }
+            if candidate in JSON_MODE_MODELS:
+                payload["response_format"] = {"type": "json_object"}
             req = urllib.request.Request(
                 OPENROUTER_CHAT_URL,
                 data=json.dumps(payload).encode("utf-8"),
@@ -212,7 +226,7 @@ class OpenRouterClient:
                 )
             except urllib.error.HTTPError as exc:
                 last_error = exc
-                if exc.code in {404, 429, 500, 502, 503, 504}:
+                if exc.code in {400, 404, 429, 500, 502, 503, 504}:
                     continue
                 break
             except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, ValueError) as exc:
@@ -294,12 +308,14 @@ class OpenRouterClient:
     ) -> AgentDecision:
         """Phase 5: decide whether to reply and/or apply a dbcore mutation."""
         system = (
-            "You are the TicketDesk support agent backed by a custom DBMS (dbcore). "
+            "You are the EVA Pharma TicketDesk support agent backed by a custom DBMS (dbcore). "
             "Given the user query, database context, and retrieved KB articles, decide BOTH: "
             "(1) whether to reply to the user (should_reply: bool; set false for spam, "
             "silent internal logging, or unactionable noise), and "
             "(2) what DB action to take (db_action: one of none, create_ticket, reply_ticket, "
-            "escalate_ticket, reassign_ticket, close_ticket). "
+            "escalate_ticket, reassign_ticket, close_ticket, delete_ticket). "
+            "Use create_ticket when the user asks to open a ticket or place an order/request. "
+            "Use delete_ticket when the user asks to remove or delete an existing ticket ID. "
             "Use db_action='none' for read-only questions or general policy inquiries. "
             "Respond ONLY with a single JSON object containing keys: "
             "should_reply (bool), reply_text (string or null), db_action (string), "
