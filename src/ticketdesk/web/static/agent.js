@@ -15,6 +15,7 @@ const vectorMode = document.getElementById("vector-mode");
 const nprobeInput = document.getElementById("nprobe-input");
 const modelSelect = document.getElementById("model-select");
 const twoCallMode = document.getElementById("two-call-mode");
+const optionsSummary = document.getElementById("options-summary");
 const submitBtn = document.getElementById("submit-btn");
 const formStatus = document.getElementById("form-status");
 const timeline = document.getElementById("timeline");
@@ -27,7 +28,7 @@ const stepperTitle = document.getElementById("stepper-title");
 const stepperTimer = document.getElementById("stepper-timer");
 const stepperGrid = document.getElementById("stepper-grid");
 
-let renderedTraceIds = new Set();
+const renderedTraceIds = new Set();
 let activeStartMs = 0;
 let timerHandle = null;
 let stepState = {};
@@ -45,6 +46,12 @@ function fmtMs(ms) {
   return `${val.toFixed(1)} ms`;
 }
 
+function syncOptionsSummary() {
+  const vec = vectorMode.value === "ivf_flat" ? `IVF-Flat (nprobe=${nprobeInput.value})` : "Exact Top-K";
+  const calls = twoCallMode.checked ? "2-phase" : "1-call";
+  optionsSummary.textContent = `${vec} · ${modelSelect.value} · ${calls}`;
+}
+
 function renderStepper() {
   stepperGrid.replaceChildren();
   PHASE_DEFS.forEach((def) => {
@@ -53,15 +60,14 @@ function renderStepper() {
     const top = el("div", "step-top");
     top.appendChild(el("span", "", def.label));
     if (st.status === "running") {
-      const badge = el("span", "mono", "live");
-      top.appendChild(badge);
+      top.appendChild(el("span", "mono", "live"));
     } else if (st.ms !== null) {
       top.appendChild(el("span", "mono", fmtMs(st.ms)));
     } else {
-      top.appendChild(el("span", "muted mono", "wait"));
+      top.appendChild(el("span", "step-note mono", "wait"));
     }
     pill.appendChild(top);
-    pill.appendChild(el("div", "muted mono", st.note || st.status));
+    pill.appendChild(el("div", "step-note mono", st.note || st.status));
     stepperGrid.appendChild(pill);
   });
 }
@@ -75,7 +81,7 @@ function startLiveStepper(label) {
   if (timerHandle) clearInterval(timerHandle);
   timerHandle = setInterval(() => {
     const elapsed = (performance.now() - activeStartMs) / 1000;
-    stepperTimer.textContent = `${elapsed.toFixed(1)} s`;
+    stepperTimer.replaceChildren(el("span", "dot pulse"), document.createTextNode(`${elapsed.toFixed(1)} s`));
   }, 100);
 }
 
@@ -94,70 +100,58 @@ function renderExchange(trace) {
   historyCount.textContent = `${renderedTraceIds.size} ${renderedTraceIds.size === 1 ? "query" : "queries"}`;
 
   const card = el("article", "exchange");
-  const header = el("div", "exchange-header");
-  header.appendChild(el("strong", "mono", `Query #${trace.trace_id}`));
+  const top = el("div", "exchange-top");
+  top.appendChild(el("strong", "mono", `Query #${trace.trace_id}`));
 
-  const badges = el("div", "status-group");
+  const badges = el("div", "topbar-right");
   badges.appendChild(
-    el(
-      "span",
-      `pill ${trace.should_reply ? "ok" : "warn"}`,
-      trace.should_reply ? "Replied" : "No reply sent",
-    ),
+    el("span", `tag ${trace.should_reply ? "ok" : "gold"}`, trace.should_reply ? "Replied" : "No reply sent"),
   );
   badges.appendChild(
-    el(
-      "span",
-      `pill ${trace.db_action === "none" ? "" : "ok"}`,
-      trace.db_action === "none" ? "DB: read-only" : `DB: ${trace.db_action}`,
-    ),
+    el("span", `tag ${trace.db_action === "none" ? "" : "dark"}`, trace.db_action === "none" ? "DB: read-only" : `DB: ${trace.db_action}`),
   );
-  badges.appendChild(el("span", "pill mono", fmtMs(trace.total_ms)));
-  badges.appendChild(
-    el("span", `pill mono ${trace.fallback_used ? "warn" : ""}`, trace.resolved_model),
-  );
-  header.appendChild(badges);
-  card.appendChild(header);
+  badges.appendChild(el("span", "tag mono", fmtMs(trace.total_ms)));
+  badges.appendChild(el("span", `tag mono ${trace.fallback_used ? "gold" : ""}`, trace.resolved_model));
+  top.appendChild(badges);
+  card.appendChild(top);
 
-  card.appendChild(el("div", "user-bubble", `User: ${trace.query}`));
+  const body = el("div", "exchange-body");
+  const userLine = el("div", "user-line");
+  userLine.appendChild(el("strong", "", "Customer: "));
+  userLine.appendChild(document.createTextNode(trace.query));
+  body.appendChild(userLine);
 
-  // Customer-facing reply cleanly separated from internal trace metadata
   const replyBox = el("div", `reply-box ${trace.should_reply ? "" : "silent"}`);
   if (trace.should_reply && trace.reply_text) {
     replyBox.appendChild(el("div", "", trace.reply_text));
   } else {
-    replyBox.appendChild(
-      el("div", "muted", "Agent intentionally chose not to send a customer reply."),
-    );
+    replyBox.appendChild(el("div", "", "Agent intentionally chose not to send a customer reply."));
   }
-  card.appendChild(replyBox);
+  body.appendChild(replyBox);
 
-  // Internal agent & DB metadata strip
   const internals = el("div", "internals-strip");
-  internals.appendChild(el("span", "", `Rationale: ${trace.rationale}`));
+  internals.appendChild(el("span", "muted", `Rationale: ${trace.rationale}`));
   if (trace.target_ticket_id) {
-    internals.appendChild(el("span", "pill mono", `Ticket: ${trace.target_ticket_id}`));
+    internals.appendChild(el("span", "tag mono", `Ticket: ${trace.target_ticket_id}`));
   }
   if (trace.cited_article_id) {
     const kbHit = (trace.kb_hits || []).find((k) => k.article_id === trace.cited_article_id);
     if (kbHit) {
-      const details = document.createElement("details");
-      const summary = el("summary", "mono", `Cited KB: ${kbHit.article_id} (${kbHit.score})`);
-      details.appendChild(summary);
+      const details = el("details", "kb-details");
+      details.appendChild(el("summary", "mono", `Cited KB: ${kbHit.article_id} (${kbHit.score})`));
       details.appendChild(el("p", "muted", `${kbHit.title}: ${kbHit.body}`));
       internals.appendChild(details);
     } else {
-      internals.appendChild(el("span", "pill mono", `Cited KB: ${trace.cited_article_id}`));
+      internals.appendChild(el("span", "tag mono", `Cited KB: ${trace.cited_article_id}`));
     }
   }
-  const mutLink = el("a", "btn sm", `View ${trace.mutations.length} DB mutation(s) in Monitor`);
+  const mutLink = el("a", "btn sm", `Inspect ${trace.mutations.length} DB mutation(s) in Monitor`);
   mutLink.href = "/monitor";
   mutLink.target = "_blank";
   mutLink.rel = "noopener";
   internals.appendChild(mutLink);
-  card.appendChild(internals);
+  body.appendChild(internals);
 
-  // Visual proportional phase bar (balanced log scale so fast DB phases stay visible)
   const miniBar = el("div", "mini-bar");
   const weights = trace.phases.map((p) => Math.log10(1 + Math.max(0.05, Number(p.duration_ms) || 0)));
   const totalW = weights.reduce((a, b) => a + b, 0) || 1;
@@ -173,9 +167,10 @@ function renderExchange(trace) {
     item.appendChild(document.createTextNode(`${p.label}: ${fmtMs(p.duration_ms)}`));
     legend.appendChild(item);
   });
-  card.appendChild(miniBar);
-  card.appendChild(legend);
+  body.appendChild(miniBar);
+  body.appendChild(legend);
 
+  card.appendChild(body);
   timeline.prepend(card);
 }
 
@@ -183,21 +178,21 @@ function connectSSE() {
   const es = new EventSource("/api/events");
   es.onopen = () => {
     sseStatus.replaceChildren(el("span", "dot"), document.createTextNode("SSE Live"));
-    sseStatus.className = "pill ok";
+    sseStatus.className = "live-indicator ok";
   };
   es.onerror = () => {
-    sseStatus.replaceChildren(el("span", "dot pulse"), document.createTextNode("SSE Reconnecting"));
-    sseStatus.className = "pill warn";
+    sseStatus.replaceChildren(el("span", "dot pulse"), document.createTextNode("Reconnecting"));
+    sseStatus.className = "live-indicator";
   };
 
   es.addEventListener("snapshot", (ev) => {
     const state = JSON.parse(ev.data);
     if (state.openrouter_configured) {
       keyStatus.textContent = `OpenRouter: ${state.default_model}`;
-      keyStatus.className = "pill ok";
+      keyStatus.className = "live-indicator ok";
     } else {
-      keyStatus.textContent = "openrouterKey missing (fallback)";
-      keyStatus.className = "pill warn";
+      keyStatus.textContent = "Fallback mode";
+      keyStatus.className = "live-indicator";
     }
     if (Array.isArray(state.recent_traces)) {
       [...state.recent_traces].reverse().forEach(renderExchange);
@@ -232,6 +227,10 @@ function connectSSE() {
   });
 }
 
+[vectorMode, nprobeInput, modelSelect, twoCallMode].forEach((ctrl) => {
+  ctrl.addEventListener("change", syncOptionsSummary);
+});
+
 document.querySelectorAll(".chip-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     queryInput.value = btn.dataset.prompt || "";
@@ -257,7 +256,7 @@ form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const query = queryInput.value.trim();
   if (!query) {
-    queryInput.setCustomValidity("Please enter a query or customer message.");
+    queryInput.setCustomValidity("Please enter a customer message or query.");
     queryInput.setAttribute("aria-invalid", "true");
     queryInput.reportValidity();
     queryInput.focus();
@@ -286,15 +285,27 @@ form.addEventListener("submit", async (e) => {
     }
     stopLiveStepper();
     renderExchange(data);
-    queryInput.value = "";
+    const saved = {
+      vec: vectorMode.value,
+      np: nprobeInput.value,
+      mod: modelSelect.value,
+      two: twoCallMode.checked,
+    };
+    form.reset();
+    vectorMode.value = saved.vec;
+    nprobeInput.value = saved.np;
+    modelSelect.value = saved.mod;
+    twoCallMode.checked = saved.two;
+    syncOptionsSummary();
     formStatus.textContent = `Completed #${data.trace_id} in ${fmtMs(data.total_ms)} (${data.db_action}).`;
   } catch (err) {
     stopLiveStepper();
     formStatus.textContent = `Error: ${err.message}`;
   } finally {
     submitBtn.disabled = false;
-    submitBtn.textContent = "Send to Agent";
+    submitBtn.textContent = "Send to Agent \u2192";
   }
 });
 
+syncOptionsSummary();
 connectSSE();

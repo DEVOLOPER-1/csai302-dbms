@@ -64,7 +64,7 @@ function updateKpis(snapshot, shouldFlash = false) {
     kpiHitRatio.textContent = `${(p.hit_ratio * 100).toFixed(1)}%`;
     kpiHitDetail.textContent = `${p.cache_hits} hits / ${p.cache_misses} misses`;
     kpiIo.textContent = `${p.pages_read}R / ${p.pages_written}W`;
-    kpiEvictions.textContent = `${p.evictions} evictions (${p.frames_in_use}/${p.capacity} frames)`;
+    kpiEvictions.textContent = `${p.evictions} evict · ${p.frames_in_use}/${p.capacity}`;
     kpiWalLsn.textContent = `LSN ${p.wal_durable_lsn}`;
     kpiWalBytes.textContent = `${formatBytes(p.wal_bytes)} on disk`;
   }
@@ -77,7 +77,7 @@ function updateKpis(snapshot, shouldFlash = false) {
     kpiRows.textContent = `${tc.tickets || 0} / ${tc.agent_actions || 0}`;
   }
   if (snapshot.vectors) {
-    kpiVectors.textContent = `${snapshot.vectors.kb_vectors} KB vectors (nlist=${snapshot.vectors.ivf_nlist})`;
+    kpiVectors.textContent = `${snapshot.vectors.kb_vectors} KB vecs · nlist=${snapshot.vectors.ivf_nlist}`;
   }
   if (shouldFlash) {
     ["card-hit", "card-io", "card-wal", "card-tx", "card-rows"].forEach(flashCard);
@@ -166,8 +166,8 @@ function prependMutation(mut) {
   const firstMuted = mutationList.querySelector("li.muted");
   if (firstMuted) firstMuted.remove();
   const li = el("li", "mutation-item");
-  li.appendChild(el("span", `pill ${mut.op === "PERSISTED" ? "" : "ok"} mono`, mut.op));
-  li.appendChild(el("span", "pill mono", `#${mut.trace_id}`));
+  li.appendChild(el("span", `tag ${mut.op === "PERSISTED" ? "" : "ok"} mono`, mut.op));
+  li.appendChild(el("span", "tag gold mono", `#${mut.trace_id}`));
   li.appendChild(el("span", "mono", `${mut.table}[${mut.key}]`));
   li.appendChild(el("span", "muted", mut.summary));
   mutationList.prepend(li);
@@ -220,8 +220,8 @@ document.querySelectorAll("#table-tabs .tab-btn").forEach((btn) => {
 
 scaleLogBtn.addEventListener("click", () => {
   scaleMode = "log";
-  scaleLogBtn.classList.add("primary");
-  scaleLinearBtn.classList.remove("primary");
+  scaleLogBtn.classList.add("dark");
+  scaleLinearBtn.classList.remove("dark");
   scaleLogBtn.setAttribute("aria-pressed", "true");
   scaleLinearBtn.setAttribute("aria-pressed", "false");
   renderWaterfall();
@@ -229,8 +229,8 @@ scaleLogBtn.addEventListener("click", () => {
 
 scaleLinearBtn.addEventListener("click", () => {
   scaleMode = "linear";
-  scaleLinearBtn.classList.add("primary");
-  scaleLogBtn.classList.remove("primary");
+  scaleLinearBtn.classList.add("dark");
+  scaleLogBtn.classList.remove("dark");
   scaleLinearBtn.setAttribute("aria-pressed", "true");
   scaleLogBtn.setAttribute("aria-pressed", "false");
   renderWaterfall();
@@ -240,11 +240,11 @@ function connectSSE() {
   const es = new EventSource("/api/events");
   es.onopen = () => {
     sseStatus.replaceChildren(el("span", "dot"), document.createTextNode("SSE Live"));
-    sseStatus.className = "pill ok";
+    sseStatus.className = "live-indicator ok";
   };
   es.onerror = () => {
-    sseStatus.replaceChildren(el("span", "dot pulse"), document.createTextNode("SSE Reconnecting"));
-    sseStatus.className = "pill warn";
+    sseStatus.replaceChildren(el("span", "dot pulse"), document.createTextNode("Reconnecting"));
+    sseStatus.className = "live-indicator";
   };
 
   es.addEventListener("snapshot", (ev) => {

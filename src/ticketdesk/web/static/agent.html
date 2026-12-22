@@ -3,42 +3,67 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
-  <title>Agent Console | csai302-dbms</title>
+  <meta name="color-scheme" content="light">
+  <title>EVA Pharma Support Console | dbcore</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
   <header class="topbar">
-    <div class="brand-group">
-      <span class="brand-title">csai302-dbms</span>
-      <nav class="view-switch" aria-label="Workspace views">
-        <a class="view-link" href="/" aria-current="page">Agent Console</a>
-        <a class="view-link" href="/monitor">Live DB Monitor</a>
+    <div class="topbar-inner">
+      <a class="brand-lockup" href="/">
+        <svg class="brand-mark" viewBox="0 0 80 48" fill="none" aria-hidden="true">
+          <path d="M6 26C18 10 34 10 40 24C46 38 62 38 74 22" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+          <path d="M6 22C18 38 34 38 40 24C46 10 62 10 74 26" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity="0.65"/>
+          <circle cx="40" cy="24" r="7.5" fill="#FFC600"/>
+        </svg>
+        <div class="brand-wordmark">
+          <strong>EV&#923; PH&#923;RM&#923;</strong>
+          <span>Support Intelligence &middot; dbcore</span>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="Workspace views">
+        <a class="nav-link" href="/" aria-current="page">Agent Console</a>
+        <a class="nav-link" href="/monitor">Live DB Monitor</a>
       </nav>
-      <a class="btn sm" href="/monitor" target="_blank" rel="noopener">Open Monitor in New Tab</a>
-    </div>
-    <div class="status-group">
-      <span class="pill warn" id="sse-status"><span class="dot"></span>Connecting SSE...</span>
-      <span class="pill" id="key-status">Checking OpenRouter...</span>
+
+      <div class="topbar-right">
+        <span class="live-indicator" id="sse-status"><span class="dot"></span>Connecting</span>
+        <span class="live-indicator" id="key-status">OpenRouter</span>
+        <a class="btn gold sm" href="/monitor" target="_blank" rel="noopener">Open Live Monitor &nearr;</a>
+      </div>
     </div>
   </header>
 
   <main class="container">
+    <div class="page-intro">
+      <div>
+        <h1>Customer Support <span class="accent-underline">Agent Console</span></h1>
+        <p>
+          Submit a bilingual inquiry or escalation. The agent queries EVA Pharma's knowledge base via
+          <code>dbcore</code> vector search, decides whether to reply, and commits ACID updates when action is needed.
+        </p>
+      </div>
+    </div>
+
     <section class="card" aria-labelledby="query-heading">
       <div class="card-header">
-        <h2 id="query-heading">Ask the TicketDesk Agent</h2>
-        <span class="muted">OpenRouter -> Vector Search -> <code>dbcore</code> (ACID + WAL)</span>
+        <h2 id="query-heading">New inquiry or ticket action</h2>
+        <span class="muted">Select a scenario or write your own query</span>
       </div>
 
       <div class="quick-prompts" aria-label="Sample queries">
         <button type="button" class="chip-btn" data-prompt="What is your refund policy for damaged items?">
-          Read-only KB question
+          Refund policy (read-only)
         </button>
         <button type="button" class="chip-btn" data-prompt="URGENT: My order was charged twice and arrived broken. Escalate this immediately!">
           Urgent escalation (DB write)
         </button>
         <button type="button" class="chip-btn" data-prompt="طلبي متأخر منذ أسبوع وأريد استرجاع المبلغ">
-          Arabic support ticket
+          Arabic support inquiry
         </button>
         <button type="button" class="chip-btn" data-prompt="spam ignore test noise no reply needed">
           Silent ignore (no reply / no write)
@@ -47,68 +72,73 @@
 
       <form id="query-form" class="query-form" action="/api/query" method="POST" novalidate>
         <div class="field">
-          <label for="query-input">Query or customer message <span aria-hidden="true">*</span></label>
+          <label for="query-input">Customer message or query <span aria-hidden="true">*</span></label>
           <textarea
             id="query-input"
             name="query"
             required
             aria-describedby="query-help"
-            placeholder="Ask a support question, reference a ticket ID, or submit a new issue..."
+            placeholder="Describe the issue, ask a policy question, or reference a ticket ID (e.g., T002701)..."
             enterkeyhint="send"
           ></textarea>
-          <span id="query-help" class="muted">Press Ctrl+Enter (or click Send to Agent) to run.</span>
+          <span id="query-help" class="muted">Press Ctrl+Enter or click Send to Agent.</span>
         </div>
 
-        <fieldset class="controls-grid">
-          <legend>Execution configuration</legend>
-          <div class="field">
-            <label for="vector-mode">Vector index</label>
-            <select id="vector-mode" name="vector_mode">
-              <option value="ivf_flat" selected>IVF-Flat ANN (M7)</option>
-              <option value="exact">Exact Top-K (M5)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="nprobe-input">IVF nprobe (1-16)</label>
-            <input id="nprobe-input" name="nprobe" type="number" min="1" max="16" value="4">
-          </div>
-          <div class="field">
-            <label for="model-select">OpenRouter free model</label>
-            <select id="model-select" name="model">
-              <option value="openrouter/free" selected>openrouter/free (auto)</option>
-              <option value="google/gemma-4-31b-it:free">gemma-4-31b-it:free</option>
-              <option value="z-ai/glm-5.3:free">glm-5.3:free</option>
-              <option value="nvidia/nemotron-3-ultra-550b-a55b:free">nemotron-3-ultra:free</option>
-            </select>
-          </div>
-          <div class="checkbox-row">
-            <input id="two-call-mode" name="two_call_mode" type="checkbox" checked>
-            <label for="two-call-mode">2-phase OpenRouter (Intent + Decision)</label>
-          </div>
-        </fieldset>
+        <details class="options-drawer">
+          <summary>
+            <span>Engine &amp; OpenRouter execution options</span>
+            <span class="muted mono" id="options-summary">IVF-Flat (nprobe=4) &middot; openrouter/free &middot; 2-phase</span>
+          </summary>
+          <fieldset class="controls-grid">
+            <div class="field">
+              <label for="vector-mode">Vector index</label>
+              <select id="vector-mode" name="vector_mode">
+                <option value="ivf_flat" selected>IVF-Flat ANN (M7)</option>
+                <option value="exact">Exact Top-K (M5)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="nprobe-input">IVF nprobe (1-16)</label>
+              <input id="nprobe-input" name="nprobe" type="number" min="1" max="16" value="4">
+            </div>
+            <div class="field">
+              <label for="model-select">OpenRouter free model</label>
+              <select id="model-select" name="model">
+                <option value="openrouter/free" selected>openrouter/free (auto)</option>
+                <option value="google/gemma-4-31b-it:free">gemma-4-31b-it:free</option>
+                <option value="z-ai/glm-5.3:free">glm-5.3:free</option>
+                <option value="nvidia/nemotron-3-ultra-550b-a55b:free">nemotron-3-ultra:free</option>
+              </select>
+            </div>
+            <div class="checkbox-row">
+              <input id="two-call-mode" name="two_call_mode" type="checkbox" checked>
+              <label for="two-call-mode">2-phase OpenRouter (Intent + Decision)</label>
+            </div>
+          </fieldset>
+        </details>
 
-        <div class="status-group">
-          <button type="submit" id="submit-btn" class="btn primary">Send to Agent</button>
+        <div class="form-footer">
           <span id="form-status" role="status" aria-live="polite" class="muted"></span>
+          <button type="submit" id="submit-btn" class="btn gold">Send to Agent &rarr;</button>
         </div>
       </form>
     </section>
 
     <section class="live-stepper" id="live-stepper" hidden aria-live="polite">
-      <div class="exchange-header">
+      <div class="stepper-head">
         <strong id="stepper-title">Executing query...</strong>
-        <span class="pill live-active mono" id="stepper-timer"><span class="dot pulse"></span>0.0 s</span>
+        <span class="live-indicator running mono" id="stepper-timer"><span class="dot pulse"></span>0.0 s</span>
       </div>
       <div class="stepper-grid" id="stepper-grid"></div>
     </section>
 
-    <section class="card" aria-labelledby="history-heading">
+    <section class="card cream" aria-labelledby="history-heading">
       <div class="card-header">
-        <h2 id="history-heading">Agent responses &amp; DB actions</h2>
-        <span class="muted" id="history-count">0 queries</span>
+        <h2 id="history-heading">Agent responses &amp; database actions</h2>
+        <span class="tag mono" id="history-count">0 queries</span>
       </div>
       <div id="timeline" class="timeline" aria-live="polite">
-        <p class="muted" id="empty-state">No queries submitted yet.</p>
+        <p class="muted" id="empty-state">No queries submitted yet. Try one of the sample scenarios above.</p>
       </div>
     </section>
   </main>
