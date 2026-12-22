@@ -2,6 +2,7 @@
 
 from dbcore.query.executor import ExecutionStats, QueryExecutor
 from dbcore.query.explain import format_plan_ascii, format_plan_mermaid
+from dbcore.query.joins import HashJoin, JoinStats, NestedLoopJoin, SortMergeJoin
 from dbcore.query.parser import ParsedQuery
 from dbcore.query.planner import (
     AggregateNode,
@@ -35,6 +36,10 @@ __all__ = [
     "SortNode",
     "TableScanNode",
     "TableStats",
+    "NestedLoopJoin",
+    "HashJoin",
+    "SortMergeJoin",
+    "JoinStats",
     "analyze_table",
     "format_plan_ascii",
     "format_plan_mermaid",
