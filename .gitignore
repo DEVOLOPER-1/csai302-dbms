@@ -26,6 +26,11 @@ docs/CSAI302_Project_Requirements_Rubric_Deadlines.pdf
 /.agentbridge/
 .idea/
 
+# Local environment secrets
+.env
+.env.*
+!.env.example
+
 # LaTeX build temporaries
 *.aux
 *.bbl

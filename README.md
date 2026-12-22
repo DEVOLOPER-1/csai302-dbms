@@ -1,7 +1,7 @@
 # csai302-dbms
 [![CI](https://github.com/DEVOLOPER-1/csai302-dbms/actions/workflows/ci.yml/badge.svg)](https://github.com/DEVOLOPER-1/csai302-dbms/actions/workflows/ci.yml)
 
-Custom database management system (`dbcore`) and EVA customer-support triage workload (`ticketdesk`) for CSAI 302. Milestones M1 (storage engine) and M2 (indexing, objects, encryption hooks, and indexed SQL) are completed on `main`; Milestones M3 through M6 and optional Bonus M7 are planned and tracked in GitHub issues `#24` through `#43`.
+Custom database management system (`dbcore`) and EVA customer-support triage workload (`ticketdesk`) for CSAI 302. Milestones M1 through M6 and optional Bonus M7 are completed, including the formal technical report (`docs/report/final-technical-report.pdf`) and the live Dual-UI web app (`ticketdesk.web`) with OpenRouter free-model routing and real-time `dbcore` benchmarking.
 
 ## Quick start
 
@@ -31,6 +31,7 @@ uv run python benchmarks/m4_tx_bench.py --seed 302        # Run M4 transaction b
 uv run python benchmarks/m5_distributed_bench.py --seed 302 # Run M5 distributed benchmarks (5 runs)
 uv run python benchmarks/m7_vector_ann_bench.py --seed 302 # Run M7 vector and hybrid search benchmarks (5 runs)
 uv run python benchmarks/m6_e2e_bench.py --seed 302       # Run M6 end-to-end benchmarks (5 runs)
+uv run python -m ticketdesk.web --port 8080               # Launch Dual-UI Agent (/) & Live DB Monitor (/monitor)
 uv run marimo edit notebooks/01_explore_tickets.py        # Open data exploration notebook
 uv run marimo edit notebooks/02_m1_storage_benchmarks.py  # Open M1 benchmark results notebook
 uv run marimo edit notebooks/03_m2_indexing_benchmarks.py # Open M2 benchmark results notebook
@@ -55,13 +56,24 @@ uv run python notebooks/07_m6_system_synthesis.py
 Raw M6 outputs are JSON files under `benchmarks/results/m6_*.json`. Every scenario
 records the environment, command, five wall-clock runs, throughput, and correctness checks.
 
+## Live Dual-UI web app (OpenRouter + real-time dbcore monitor)
+
+Set `openrouterKey` in `.env` (see `.env.example`; `.env` is git-ignored) and start the local server:
+
+```bash
+uv run python -m ticketdesk.web --port 8080
+```
+
+Open `http://127.0.0.1:8080/` (UI 1: Agent Query Console) and `http://127.0.0.1:8080/monitor` (UI 2: Live DB & Phase Benchmark Monitor via SSE) side by side. UI 1 forwards queries to OpenRouter (`openrouter/free` with automatic free-model fallback), and UI 2 streams live phase timings (`OpenRouter Plan` -> `Embedding` -> `Vector Search` -> `dbcore Read` -> `OpenRouter Decision` -> `dbcore ACID Write & WAL`), `BufferPool` metrics, WAL LSNs, and table mutations.
+
 ## Where to start in the code
 
-- `src/dbcore/`: Custom DBMS engine (storage, buffer pool, layouts, indexing, security hooks, query execution, plus planned M3 ORM/optimizer, M4 transactions, and M5 distributed/vector layers). Never imports `ticketdesk` or external databases.
-- `src/ticketdesk/`: EVA support-ticket schemas, KB loaders, and planned ORM models plus simulated HMAS-MoE triage agent acting as a client of `dbcore`.
+- `src/dbcore/`: Custom stdlib-only DBMS engine (storage, buffer pool, layouts, indexing, security hooks, query execution, ORM dialect, MVCC/2PL/WAL/ARIES transactions, Raft/2PC distributed layer, and exact + IVF-Flat vector search). Never imports `ticketdesk` or external databases.
+- `src/ticketdesk/`: EVA support-ticket schemas, KB loaders, SQLAlchemy ORM models, offline HMAS-MoE `TriagePipeline`, OpenRouter free-model client (`agent/openrouter.py`), and the live Dual-UI web app (`web/`).
 
 ## Documentation
 
+- [Formal technical report (PDF)](docs/report/final-technical-report.pdf) and [Markdown](docs/report/final-technical-report.md)
 - [Project idea and workload](docs/project-idea.md)
 - [System architecture](docs/architecture.md)
 - [Design decisions and open questions](docs/design-decisions.md)

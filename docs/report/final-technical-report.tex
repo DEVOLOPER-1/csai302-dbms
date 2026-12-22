@@ -201,8 +201,8 @@ Modules: \code{src/dbcore/tx/{__init__,mvcc,wal,recovery,locks}.py}. \code{MVCCS
 \subsection{M5: distributed layer and exact vector baseline}
 Modules: \code{src/dbcore/distributed/{node,sharding,raft,twopc}.py} and \code{src/dbcore/vector/{store,exact}.py}. \code{ClusterNode} isolates per-node storage. \code{HashShardRouter} (\code{ticket_id}) and \code{KeyShardRouter} (\code{channel}/\code{language}) shard rows across 3--5 shards with \code{RF=3} replication and leader failover. \code{raft.py} implements persistent deterministic Raft consensus (terms, vote persistence, quorum \code{AppendEntries}, follower catch-up). \code{twopc.py} implements durable Two-Phase Commit across shards. \code{VectorStore} persists float32 vectors in \code{ObjectStore} with an atomic \code{vectors.json} manifest, and \code{ExactVectorIndex} computes exact top-$k$ cosine and Euclidean search with optional filtering.
 
-\subsection{M6: full system integration}
-Modules: \code{src/ticketdesk/agent/triage.py}, \code{src/ticketdesk/knowledge/__init__.py}, \code{src/dbcore/cli.py}, and \code{tests/integration/test_m6_end_to_end.py}. \code{TriagePipeline} executes the offline four-stage ticket triage workflow over Raft-replicated shards, exact vector search, and 2PC atomic commits, exposed through the \code{dbcore} CLI.
+\subsection{M6: full system integration and live Dual-UI observability}
+Modules: \code{src/ticketdesk/agent/triage.py}, \code{src/ticketdesk/agent/openrouter.py}, \code{src/ticketdesk/knowledge/__init__.py}, \code{src/ticketdesk/web/{engine,server}.py}, \code{src/dbcore/cli.py}, and \code{tests/integration/test_m6_end_to_end.py}. \code{TriagePipeline} executes the reproducible offline four-stage ticket triage workflow over Raft-replicated shards, exact vector search, and 2PC atomic commits, exposed through the \code{dbcore} CLI. For live interactive demos, \code{ticketdesk.web} serves two linked stdlib HTTP/SSE interfaces outside \code{dbcore}: UI 1 (\code{/}) routes user queries through \code{OpenRouterClient} (\code{openrouter/free} via \code{openrouterKey} in \code{.env} with local fallback) to decide whether to reply and/or mutate \code{dbcore}, while UI 2 (\code{/monitor}) streams live phase-by-phase latency waterfalls, rolling mean/median/p95 stats, \code{BufferPool} deltas, WAL LSNs, and table mutations over Server-Sent Events.
 
 \subsection{M7 (optional bonus): local embeddings, IVF-Flat ANN, and hybrid search}
 Modules: \code{src/ticketdesk/knowledge/embeddings.py}, \code{src/dbcore/vector/ann.py}, and \code{src/dbcore/query/hybrid.py}. \code{embeddings.py} implements \code{hashed-ngram-tfidf-v1} (word unigrams, bigrams, and char 3-grams hashed via \code{blake2b}, L2-normalized) with isolated \code{inference_ms} provenance. \code{IVFFlatIndex} runs deterministic k-means++ and Lloyd clustering, persists centroids and posting lists in \code{ObjectStore} plus \code{ivf_manifest.json}, maintains live inserts/upserts/deletes, and recovers via \code{rebuild_from_store()}. \code{HybridSearchExecutor} joins SQL filters with vector ranking in pre-filtering and adaptive-\code{nprobe} post-filtering modes.
@@ -525,8 +525,9 @@ M7 Bonus ANN & \texttt{uv run python benchmarks/m7\_vector\_ann\_bench.py --seed
 \caption{Complete benchmark command, output, and Marimo notebook index.}
 \end{table}
 
-\subsection{Rebuilding this PDF from LaTeX}
+\subsection{Live Dual-UI demo and PDF rebuild}
 \begin{lstlisting}[language=bash]
+uv run python -m ticketdesk.web --port 8080
 pdflatex -interaction=nonstopmode -output-directory=docs/report docs/report/final-technical-report.tex
 pdflatex -interaction=nonstopmode -output-directory=docs/report docs/report/final-technical-report.tex
 \end{lstlisting}

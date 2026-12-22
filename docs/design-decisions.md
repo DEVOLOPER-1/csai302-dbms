@@ -32,7 +32,7 @@ All dependencies declared in `pyproject.toml`:
 | `polars` | `notebooks` | Loads CSV and benchmark JSON tables inside exploration notebooks. |
 | `matplotlib` | `notebooks` | Plots distributions and benchmark comparisons in notebooks. |
 
-M1 and M2 storage and indexing implementations in `src/dbcore/` remain standard-library only; `sqlalchemy` and `alembic` will be exercised starting in M3.
+All engine code in `src/dbcore/` remains Python standard-library only; `sqlalchemy` and `alembic` run at the M3 ORM/migration boundary via `dbcore.dbapi` and `dbcore.sqlalchemy_dialect`. The optional interactive Dual-UI web app (`src/ticketdesk/web/`) and OpenRouter free-model client (`src/ticketdesk/agent/openrouter.py`) also use only the Python standard library (`http.server.ThreadingHTTPServer`, SSE, and `urllib.request`) and add zero new dependencies to `pyproject.toml`.
 
 ## M2 index selection rule
 
