@@ -1,0 +1,78 @@
+{
+  "name": "m7_hybrid_exact_post_third",
+  "dataset_source": "data/samples/tickets.csv",
+  "dataset_size": 3000,
+  "config": {
+    "embedding_model": "hashed-ngram-tfidf-v1",
+    "dimension": 64,
+    "vectors": 3000,
+    "suite": "2_hybrid",
+    "index": "exact",
+    "strategy": "post",
+    "condition": "WHERE priority = 'high'",
+    "rows_matching": 988,
+    "selectivity": 0.3293,
+    "k": 10,
+    "starting_nprobe": null,
+    "operations_per_run": 6,
+    "recall_queries": 30,
+    "recall_at_k": 1.0
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m7_vector_ann_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    1606.7983,
+    1543.1927,
+    1463.3517,
+    1451.2246,
+    1500.4925
+  ],
+  "mean_ms": 1513.012,
+  "stdev_ms": 63.536,
+  "median_ms": 1500.4925,
+  "p95_ms": 1594.0772,
+  "throughput_ops_per_sec": 3.97,
+  "correctness": [
+    {
+      "name": "rows_satisfy_sql",
+      "passed": true,
+      "detail": "every row satisfies the condition in the source file"
+    },
+    {
+      "name": "k_rows_returned",
+      "passed": true,
+      "detail": "10 rows per query, 988 rows match"
+    },
+    {
+      "name": "matches_full_sort",
+      "passed": true,
+      "detail": "same ids, order, and scores as filtering and sorting"
+    },
+    {
+      "name": "runs_identical",
+      "passed": true,
+      "detail": "6 run(s) gave the same output"
+    }
+  ],
+  "environment": {
+    "os_system": "Darwin",
+    "os_release": "25.6.0",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count": 8,
+    "total_ram_bytes": null,
+    "python_version": "3.14.6",
+    "git_commit": "6b0d174",
+    "timestamp_utc": "2026-12-22T20:11:18.728278+00:00"
+  }
+}
