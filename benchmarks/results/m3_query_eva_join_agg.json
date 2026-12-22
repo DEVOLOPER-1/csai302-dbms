@@ -1,0 +1,56 @@
+{
+  "name": "m3_query_eva_join_agg",
+  "dataset_source": "eva_samples",
+  "dataset_size": 3900,
+  "config": {
+    "suite": "tpch_and_eva",
+    "query_name": "eva_join_agg",
+    "scale_factor": null,
+    "sql": "SELECT category, priority, COUNT(*) AS ticket_count, AVG(resolution_time_hours) AS avg_resolution_hours FROM tickets JOIN ticket_labels ON tickets.ticket_id = ticket_labels.ticket_id GROUP BY category, priority ORDER BY category ASC, priority ASC",
+    "estimated_cost": 1989.57,
+    "estimated_rows": 3,
+    "explain_ascii": "Sort (category ASC, priority ASC) [est_rows=3, cost=1989.57]\n\u2514\u2500 Aggregate (group_by=category, priority; aggs=COUNT(*), AVG(resolution_time_hours)) [est_rows=3, cost=1989.00]\n   \u2514\u2500 HashJoin (tickets.ticket_id = ticket_labels.ticket_id, build=right) [est_rows=900, cost=1917.00]\n      \u251c\u2500 TableScan (tickets) [est_rows=3000, cost=1490.00]\n      \u2514\u2500 TableScan (ticket_labels) [est_rows=900, cost=195.00]"
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m3_query_bench.py",
+    "--seed=302",
+    "--runs=5"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    12.1529,
+    12.6208,
+    13.0603,
+    14.9595,
+    14.4368
+  ],
+  "mean_ms": 13.4461,
+  "stdev_ms": 1.2015,
+  "median_ms": 13.0603,
+  "p95_ms": 14.855,
+  "throughput_ops_per_sec": 74.37,
+  "correctness": [
+    {
+      "name": "eva_join_agg_exact",
+      "passed": true,
+      "detail": "15 (category, priority) groups matched"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-56-generic",
+    "machine": "x86_64",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "cpu_count": 24,
+    "total_ram_bytes": 32787660800,
+    "python_version": "3.14.4",
+    "git_commit": "26f32f4",
+    "timestamp_utc": "2026-12-22T17:01:29.850584+00:00"
+  }
+}

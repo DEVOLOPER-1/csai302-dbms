@@ -1,0 +1,56 @@
+{
+  "name": "m3_optimizer_selective_point_lookup",
+  "dataset_source": "eva_and_tpch_sf0.01",
+  "dataset_size": 3000,
+  "config": {
+    "suite": "optimizer_cost",
+    "query_label": "selective_point_lookup",
+    "estimated_cost": 40.05,
+    "estimated_rows": 1,
+    "root_operator": "IndexScanNode",
+    "explain_ascii": "IndexScan (tickets.ticket_id, index=bptree, ticket_id = 'T000004') [est_rows=1, cost=40.05]",
+    "explain_mermaid": "flowchart TD\n    n0[\"IndexScan (tickets.ticket_id, index=bptree, ticket_id = 'T000004') [est_rows=1, cost=40.05]\"]"
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m3_query_bench.py",
+    "--seed=302",
+    "--runs=5"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    0.3276,
+    0.3309,
+    0.3056,
+    0.3019,
+    0.3066
+  ],
+  "mean_ms": 0.3145,
+  "stdev_ms": 0.0136,
+  "median_ms": 0.3066,
+  "p95_ms": 0.3302,
+  "throughput_ops_per_sec": 3179.45,
+  "correctness": [
+    {
+      "name": "point_lookup_exact",
+      "passed": true,
+      "detail": "returned 1 row for T000004"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-56-generic",
+    "machine": "x86_64",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "cpu_count": 24,
+    "total_ram_bytes": 32787660800,
+    "python_version": "3.14.4",
+    "git_commit": "26f32f4",
+    "timestamp_utc": "2026-12-22T17:01:28.834179+00:00"
+  }
+}

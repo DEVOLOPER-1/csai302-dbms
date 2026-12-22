@@ -1,0 +1,54 @@
+{
+  "name": "m3_join_eva_hash_join",
+  "dataset_source": "data/samples/tickets.csv + tickets_labeled.csv",
+  "dataset_size": 3900,
+  "config": {
+    "suite": "join_algorithms",
+    "dataset": "eva_tickets_x_labels",
+    "algorithm": "hash_join",
+    "left_rows": 3000,
+    "right_rows": 900
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m3_query_bench.py",
+    "--seed=302",
+    "--runs=5"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    2.933,
+    2.0001,
+    1.6604,
+    2.0081,
+    1.4784
+  ],
+  "mean_ms": 2.016,
+  "stdev_ms": 0.5605,
+  "median_ms": 2.0001,
+  "p95_ms": 2.748,
+  "throughput_ops_per_sec": 1934523.81,
+  "correctness": [
+    {
+      "name": "eva_join_row_count",
+      "passed": true,
+      "detail": "got 900 matched rows, expected 900"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-56-generic",
+    "machine": "x86_64",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "cpu_count": 24,
+    "total_ram_bytes": 32787660800,
+    "python_version": "3.14.4",
+    "git_commit": "26f32f4",
+    "timestamp_utc": "2026-12-22T17:01:28.638849+00:00"
+  }
+}
