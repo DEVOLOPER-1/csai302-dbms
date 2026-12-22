@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -84,4 +86,33 @@ def _extract_header_metadata(default_id: str, text: str) -> tuple[str, str]:
     return title, category
 
 
-__all__ = ["KBDocument", "load_kb_directory", "load_kb_jsonl"]
+def hashed_bow_vector(text: str, dimension: int = 64) -> tuple[float, ...]:
+    """Create a deterministic hashed bag-of-words and n-gram float vector."""
+    if type(dimension) is not int or dimension <= 0:
+        raise ValueError("dimension must be a positive integer")
+    tokens = re.findall(r"[^\W_]+", text.lower(), flags=re.UNICODE)
+    features: list[str] = list(tokens)
+    features.extend(f"{tokens[index]}_{tokens[index + 1]}" for index in range(len(tokens) - 1))
+    vector = [0.0] * dimension
+    for feature in features:
+        digest = hashlib.sha256(feature.encode("utf-8")).digest()
+        bucket = int.from_bytes(digest[:8], "big") % dimension
+        vector[bucket] += 1.0
+    norm = sum(value * value for value in vector) ** 0.5
+    if norm:
+        vector = [value / norm for value in vector]
+    return tuple(vector)
+
+
+hashed_ngram_vector = hashed_bow_vector
+make_hashed_vector = hashed_bow_vector
+
+
+__all__ = [
+    "KBDocument",
+    "hashed_bow_vector",
+    "hashed_ngram_vector",
+    "load_kb_directory",
+    "load_kb_jsonl",
+    "make_hashed_vector",
+]
