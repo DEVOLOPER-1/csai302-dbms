@@ -1,0 +1,60 @@
+{
+  "name": "m4_concurrency_4",
+  "dataset_source": "data/samples/tickets_labeled.csv",
+  "dataset_size": 900,
+  "config": {
+    "suite": "1_concurrent_throughput",
+    "worker_threads": 4,
+    "transactions_per_run": 100,
+    "committed": 99,
+    "aborted": 1,
+    "deadlocks": 0
+  },
+  "seed": 302,
+  "concurrency": 4,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m4_tx_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    1286.7368,
+    1322.1085,
+    1291.7325,
+    1323.8697,
+    1220.6335
+  ],
+  "mean_ms": 1289.0162,
+  "stdev_ms": 41.8289,
+  "median_ms": 1291.7325,
+  "p95_ms": 1323.5175,
+  "throughput_ops_per_sec": 77.58,
+  "correctness": [
+    {
+      "name": "action_event_commit_parity",
+      "passed": true,
+      "detail": "99 actions for 99 committed transactions"
+    },
+    {
+      "name": "no_lost_commit_rows",
+      "passed": true,
+      "detail": "all committed action IDs are unique"
+    }
+  ],
+  "environment": {
+    "os_system": "Linux",
+    "os_release": "7.0.0-56-generic",
+    "machine": "x86_64",
+    "processor": "13th Gen Intel(R) Core(TM) i7-13700HX",
+    "cpu_count": 24,
+    "total_ram_bytes": 32787664896,
+    "python_version": "3.14.4",
+    "git_commit": "2ef776a",
+    "timestamp_utc": "2026-12-22T20:41:45.882822+00:00"
+  }
+}
