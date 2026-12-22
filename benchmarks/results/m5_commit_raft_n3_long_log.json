@@ -1,0 +1,71 @@
+{
+  "name": "m5_commit_raft_n3_long_log",
+  "dataset_source": "data/samples/tickets.csv",
+  "dataset_size": 520,
+  "config": {
+    "suite": "2_consensus",
+    "protocol": "raft",
+    "nodes": 3,
+    "rows_per_transaction": 3,
+    "initial_log_entries": 500,
+    "operations_per_run": 20,
+    "execution": "one process, nodes visited sequentially, no network delay"
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m5_distributed_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    1902.3765,
+    1994.8421,
+    1919.2469,
+    1929.6196,
+    1932.8054
+  ],
+  "mean_ms": 1935.7781,
+  "stdev_ms": 35.0866,
+  "median_ms": 1929.6196,
+  "p95_ms": 1982.4348,
+  "throughput_ops_per_sec": 10.33,
+  "correctness": [
+    {
+      "name": "one_leader",
+      "passed": true,
+      "detail": "exactly one live leader; 6 run(s) verified"
+    },
+    {
+      "name": "logs_identical",
+      "passed": true,
+      "detail": "n0, n1, n2; 6 run(s) verified"
+    },
+    {
+      "name": "tables_match_transactions",
+      "passed": true,
+      "detail": "520 transactions of 3 rows on n0, n1, n2; 6 run(s) verified"
+    },
+    {
+      "name": "operation_results",
+      "passed": true,
+      "detail": "6 run(s) as expected"
+    }
+  ],
+  "environment": {
+    "os_system": "Darwin",
+    "os_release": "25.6.0",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count": 8,
+    "total_ram_bytes": null,
+    "python_version": "3.14.6",
+    "git_commit": "26f32f4",
+    "timestamp_utc": "2026-12-22T17:05:45.437402+00:00"
+  }
+}

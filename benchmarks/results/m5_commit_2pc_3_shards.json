@@ -1,0 +1,65 @@
+{
+  "name": "m5_commit_2pc_3_shards",
+  "dataset_source": "data/samples/tickets.csv",
+  "dataset_size": 100,
+  "config": {
+    "suite": "2_consensus",
+    "protocol": "2pc",
+    "nodes": 3,
+    "rows_per_transaction": 3,
+    "operations_per_run": 100,
+    "execution": "one process, nodes visited sequentially, no network delay"
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m5_distributed_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    198.3738,
+    199.3115,
+    197.2872,
+    200.6515,
+    194.6424
+  ],
+  "mean_ms": 198.0533,
+  "stdev_ms": 2.2725,
+  "median_ms": 198.3738,
+  "p95_ms": 200.3835,
+  "throughput_ops_per_sec": 504.91,
+  "correctness": [
+    {
+      "name": "committed_rows_survive_crash",
+      "passed": true,
+      "detail": "100 transactions on 3 shards; 6 run(s) verified"
+    },
+    {
+      "name": "rejected_transaction_leaves_no_rows",
+      "passed": true,
+      "detail": "one shard voted ABORT and no shard kept a row; 6 run(s) verified"
+    },
+    {
+      "name": "operation_results",
+      "passed": true,
+      "detail": "6 run(s) as expected"
+    }
+  ],
+  "environment": {
+    "os_system": "Darwin",
+    "os_release": "25.6.0",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count": 8,
+    "total_ram_bytes": null,
+    "python_version": "3.14.6",
+    "git_commit": "26f32f4",
+    "timestamp_utc": "2026-12-22T17:05:47.058343+00:00"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "name": "m5_scaling_single_write_s3_rf3",
+  "dataset_source": "data/samples/tickets.csv",
+  "dataset_size": 3000,
+  "config": {
+    "suite": "1_scaling",
+    "operation": "single_write",
+    "shards": 3,
+    "nodes": 3,
+    "replication_factor": 3,
+    "write_quorum": 2,
+    "operations_per_run": 500,
+    "execution": "one process, nodes visited sequentially, no network delay",
+    "network_messages_per_run": 4000,
+    "rows_per_shard": [
+      1019,
+      995,
+      986
+    ]
+  },
+  "seed": 302,
+  "concurrency": 1,
+  "command": [
+    "uv",
+    "run",
+    "python",
+    "benchmarks/m5_distributed_bench.py",
+    "--seed",
+    "302"
+  ],
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "wall_ms_runs": [
+    168.78,
+    164.2869,
+    163.8425,
+    165.8016,
+    168.2673
+  ],
+  "mean_ms": 166.1957,
+  "stdev_ms": 2.2531,
+  "median_ms": 165.8016,
+  "p95_ms": 168.6775,
+  "throughput_ops_per_sec": 3008.5,
+  "correctness": [
+    {
+      "name": "scan_matches_source",
+      "passed": true,
+      "detail": "3000 rows gathered, 3000 expected; 6 run(s) verified"
+    },
+    {
+      "name": "replicas_identical",
+      "passed": true,
+      "detail": "9 replicas compared; 6 run(s) verified"
+    },
+    {
+      "name": "rows_on_routed_shard",
+      "passed": true,
+      "detail": "every row is on the shard it hashes to; 6 run(s) verified"
+    },
+    {
+      "name": "operation_results",
+      "passed": true,
+      "detail": "6 run(s) as expected"
+    }
+  ],
+  "environment": {
+    "os_system": "Darwin",
+    "os_release": "25.6.0",
+    "machine": "arm64",
+    "processor": "arm",
+    "cpu_count": 8,
+    "total_ram_bytes": null,
+    "python_version": "3.14.6",
+    "git_commit": "26f32f4",
+    "timestamp_utc": "2026-12-22T17:05:03.254742+00:00"
+  }
+}

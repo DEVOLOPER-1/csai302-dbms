@@ -1,6 +1,6 @@
 # Milestone 5: distributed layer and exact vector baseline
 
-Status: Planned.
+Status: In progress. Everything except vector search (#36) and its #37 benchmark is complete.
 
 Internal deadline: end of Week 13. Rubric weight: 20 marks out of 100.
 
@@ -15,8 +15,8 @@ Internal deadline: end of Week 13. Rubric weight: 20 marks out of 100.
 ## Checklist
 
 - [x] (#33, `@mosherby10`) Implement `ClusterNode`, fault-injectable `InProcessNetwork` (`src/dbcore/distributed/node.py`), and `HashShardRouter` / `KeyShardRouter` / `ReplicatedShardGroup` (`src/dbcore/distributed/sharding.py`) (4 marks).
-- [ ] (#34, `@HadySaeedcs`) Implement `RaftNode` and `RaftCluster` in `src/dbcore/distributed/raft.py` with leader election, log replication, quorum commits, and partition safety (4 marks).
-- [ ] (#35, `@DEVOLOPER-1`) Implement durable `TwoPhaseCoordinator` and `TwoPCParticipant` in `src/dbcore/distributed/twopc.py` with crash recovery (4 marks).
+- [x] (#34, `@HadySaeedcs`) Implement `RaftNode` and `RaftCluster` in `src/dbcore/distributed/raft.py` with leader election, log replication, quorum commits, and partition safety (4 marks).
+- [x] (#35, `@DEVOLOPER-1`) Implement durable `TwoPhaseCoordinator` and `TwoPCParticipant` in `src/dbcore/distributed/twopc.py` with crash recovery (4 marks).
 - [ ] (#36, `@Mohamed0-0Mourad`) Implement persistent `VectorStore` (`src/dbcore/vector/store.py`) and `ExactVectorIndex` (`src/dbcore/vector/exact.py`) for exact cosine and Euclidean top-k search (4 marks).
 - [ ] (#37, `@Mohamed0-0Mourad`, `@mosherby10`) Add end-to-end cluster + vector test (`tests/integration/test_m5_distributed_and_vector.py`), run 5-run `benchmarks/m5_distributed_bench.py`, and plot results in `notebooks/06_m5_distributed_benchmarks.py` (4 marks).
 
@@ -35,3 +35,39 @@ Internal deadline: end of Week 13. Rubric weight: 20 marks out of 100.
 - Failover: the next operation replaces a crashed primary. A candidate needs the most recent log among a majority and claims a new epoch from that majority, so committed rows survive and an old primary cannot commit. A primary that is running but partitioned needs an explicit `failover()`.
 - Rejoin: a restarted node drops unconfirmed log entries that conflict with the primary and copies what it missed.
 - Limits: promotion is decided by one in-process controller (Raft in #34 is the distributed election), batches are atomic per shard only (#35 covers cross-shard commits), primary keys are unique per shard, and logs are not compacted.
+
+## Cluster test and benchmark results (#37)
+
+`tests/integration/test_m5_distributed_and_vector.py` runs three nodes that each hold a Raft replica of three shards of EVA tickets. Raft commands drive the two-phase commit participants, so one escalation updates a ticket on one shard and inserts its action and event on the other two. The tests cover a leader crash and rejoin, a rejected transaction, a coordinator crash after the decision, and a shard without a majority.
+
+- Command: `uv run python benchmarks/m5_distributed_bench.py --seed 302` (1 warm-up and 5 measured runs on an 8-CPU arm64 Mac)
+- Raw outputs: [benchmarks/results](../../benchmarks/results/) (`m5_*.json`, 27 files, all correctness checks passed)
+- Notebook: [06_m5_distributed_benchmarks.py](../../notebooks/06_m5_distributed_benchmarks.py)
+
+All nodes run in one process and are visited in turn, without network delay. The results show protocol and disk cost, not parallel speed-up.
+
+Median milliseconds per row:
+
+| Layout | Batch write | Single write | Point read | Full scan |
+| --- | --- | --- | --- | --- |
+| 1 shard, 1 copy | 0.069 | 0.093 | 0.192 | 0.007 |
+| 3 shards, 1 copy | 0.069 | 0.088 | 0.192 | 0.007 |
+| 5 shards, 1 copy | 0.068 | 0.086 | 0.191 | 0.007 |
+| 3 shards, 3 copies | 0.198 | 0.332 | 0.205 | 0.008 |
+| 5 shards, 3 copies | 0.196 | 0.321 | 0.204 | 0.008 |
+
+Milliseconds per three-row transaction:
+
+| Protocol | Median | Mean | Standard deviation | Transactions per second |
+| --- | --- | --- | --- | --- |
+| One node | 1.795 | 1.817 | 0.061 | 550 |
+| Two-phase commit, 3 shards | 1.984 | 1.981 | 0.023 | 505 |
+| Raft, 1 node | 3.659 | 3.769 | 0.246 | 265 |
+| Raft, 3 nodes | 10.991 | 11.026 | 0.056 | 91 |
+| Raft, 3 nodes, 500-entry log | 96.481 | 96.789 | 1.754 | 10 |
+
+- Adding shards changes little, because this setup cannot use them in parallel.
+- Three copies make single writes about 3.8 times slower on 3 shards. Point reads change by less than 10%, because they use only the primary.
+- Two-phase commit costs about 11% more than one node. The work is not identical: two-phase commit writes extra log records, but each shard saves a smaller catalog.
+- Raft slows down as its log grows, because each save rewrites the whole log.
+- After a leader crash, electing a new leader and committing through it takes 37 ms of compute plus 10 to 12 logical clock ticks. The crashed node catches up in 17 ms. Ticks do not wait in real time, so a deployment adds the tick count times its tick length.
