@@ -162,11 +162,13 @@ Modules: `src/dbcore/distributed/{node,sharding,raft,twopc}.py` and `src/dbcore/
 
 `ClusterNode` encapsulates an isolated persistent node directory. `HashShardRouter` (`ticket_id`) and `KeyShardRouter` (`channel`/`language`) partition rows across 3 to 5 shards with primary-backup replication (`RF=3`) and automatic leader failover. `raft.py` implements persistent deterministic Raft consensus (terms, randomized election timeouts, vote persistence, `AppendEntries` quorum commits, and follower catch-up). `twopc.py` implements durable Two-Phase Commit with persistent coordinator and participant logs so cross-shard transactions commit atomically or recover cleanly after a coordinator crash. `VectorStore` persists float32 vectors in `ObjectStore` with an atomic `vectors.json` manifest, and `ExactVectorIndex` performs exact top-k search under `COSINE` and `EUCLIDEAN` metrics with optional metadata filtering.
 
-### M6: full system integration
+### M6: full system integration and live Dual-UI observability
 
-Modules: `src/ticketdesk/agent/triage.py`, `src/ticketdesk/knowledge/__init__.py`, `src/dbcore/cli.py`, and `tests/integration/test_m6_end_to_end.py`.
+Modules: `src/ticketdesk/agent/triage.py`, `src/ticketdesk/agent/openrouter.py`, `src/ticketdesk/knowledge/__init__.py`, `src/ticketdesk/web/{engine,server}.py`, `src/dbcore/cli.py`, and `tests/integration/test_m6_end_to_end.py`.
 
-`TriagePipeline` runs an offline four-stage routing pipeline (ingest ticket, retrieve top-k EVA KB articles from `VectorStore`, classify action deterministically, and commit updates to `tickets`, `agent_actions`, and `ticket_events` across Raft-replicated shards via 2PC). `src/dbcore/cli.py` exposes CLI subcommands for database inspection, ingestion, querying, and triage execution.
+`TriagePipeline` runs the reproducible offline four-stage routing pipeline (ingest ticket, retrieve top-k EVA KB articles from `VectorStore`, classify action deterministically, and commit updates to `tickets`, `agent_actions`, and `ticket_events` across Raft-replicated shards via 2PC). `src/dbcore/cli.py` exposes CLI subcommands for database inspection, ingestion, querying, and triage execution.
+
+For live interactive demonstrations, `src/ticketdesk/web/` adds a stdlib-only Dual-UI HTTP/SSE server (`uv run python -m ticketdesk.web`) outside `dbcore`. UI 1 (`/`) accepts user queries and forwards them through `OpenRouterClient` (`openrouter/free` via `openrouterKey` in `.env`, with local fallback) so the agent decides whether to reply and whether to mutate `dbcore`. UI 2 (`/monitor`) connects via Server-Sent Events (`/api/events`) to display live phase-by-phase latency waterfalls (`OpenRouter Plan` -> `Embedding` -> `Vector Search` -> `dbcore Read` -> `OpenRouter Decision` -> `dbcore ACID Write & WAL`), rolling session mean/median/p95 stats, `BufferPool` deltas, WAL LSNs, and live table mutations.
 
 ### M7 (optional bonus): local embeddings, persistent IVF-Flat ANN, and hybrid search
 
@@ -444,6 +446,12 @@ All benchmarks use `--seed 302`, 1 warm-up iteration, and 5 measured iterations 
 
 - EVA sample datasets are committed directly under `data/samples/` (`tickets.csv`, `tickets_labeled.csv`, `kb_articles.jsonl`) and `data/knowledge_base/`.
 - TPC-H `SF=0.01` tables are generated deterministically in memory or on disk by `benchmarks/tpch.py` using `--seed 302`.
+- Launch the interactive Dual-UI web app (requires `openrouterKey` in `.env`, or runs with automatic local fallback):
+
+```bash
+uv run python -m ticketdesk.web --port 8080
+```
+
 - The LaTeX source and compiled PDF of this report live at [final-technical-report.tex](final-technical-report.tex) and [final-technical-report.pdf](final-technical-report.pdf). Rebuild the PDF with:
 
 ```bash

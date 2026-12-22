@@ -1,11 +1,11 @@
 # System architecture
 
-`csai302-dbms` separates the reusable database engine (`dbcore`) from the support-ticket demonstration workload (`ticketdesk`). Milestones M1 (storage) and M2 (indexing, objects, encryption hooks, and minimal indexed SQL) are completed on `main`, while M3 through M6 and optional Bonus M7 are planned and tracked as GitHub issues (`#24` through `#43`).
+`csai302-dbms` separates the reusable database engine (`dbcore`) from the support-ticket demonstration workload (`ticketdesk`). Milestones M1 through M6 and optional Bonus M7 are completed on `main`, accompanied by the live Dual-UI observability web app in `src/ticketdesk/web/`.
 
 ## Package layers and dependency rule
 
-- Application layer (`src/ticketdesk/`): defines the EVA support-ticket schemas (`schema.py`), planned SQLAlchemy ORM models (`models.py`), CSV/JSONL/embedding KB loaders (`knowledge/`), and the planned HMAS-MoE triage agent (`agent/`). It imports `dbcore` public APIs only.
-- Engine layer (`src/dbcore/`): implements storage, indexing, security hooks, query execution, planned transactions, planned distributed coordination, and planned vector search independently of any domain. `dbcore` never imports `ticketdesk` or any third-party or embedded database library.
+- Application layer (`src/ticketdesk/`): defines the EVA support-ticket schemas (`schema.py`), SQLAlchemy ORM models (`models.py`), CSV/JSONL/embedding KB loaders (`knowledge/`), the offline HMAS-MoE `TriagePipeline` (`agent/triage.py`), the optional OpenRouter free-model client (`agent/openrouter.py`), and the live Dual-UI HTTP/SSE web server (`web/`). It imports `dbcore` public APIs only.
+- Engine layer (`src/dbcore/`): implements storage, indexing, security hooks, query execution, ORM connectivity, MVCC/2PL/WAL/ARIES transactions, distributed sharding/Raft/2PC, and exact plus IVF-Flat vector search independently of any domain. `dbcore` never imports `ticketdesk` or any third-party or embedded database library.
 
 ## Milestone-to-package map
 
@@ -13,11 +13,12 @@
 | --- | --- | --- |
 | M1 Storage | `src/dbcore/storage/disk.py`, `page.py`, `buffer/`, `layouts/`, `table.py`, `catalog/` | Completed |
 | M2 Indexing and objects | `src/dbcore/storage/objects.py`, `src/dbcore/indexing/`, `security/`, `query/` | Completed |
-| M3 Query processing | `dbcore.dbapi`, `dbcore.sqlalchemy_dialect`, `dbcore.query` (`parser.py`, `vectorized.py`, `joins.py`, `stats.py`, `planner.py`, `explain.py`, `executor.py`), `ticketdesk.models` | Planned (`#24` to `#28`) |
-| M4 Transactions and recovery | `dbcore.tx` (`mvcc.py`, `wal.py`, `recovery.py`, `locks.py`) | Planned (`#29` to `#32`) |
+| M3 Query processing | `dbcore.dbapi`, `dbcore.sqlalchemy_dialect`, `dbcore.query` (`parser.py`, `vectorized.py`, `joins.py`, `stats.py`, `planner.py`, `explain.py`, `executor.py`), `ticketdesk.models` | Completed |
+| M4 Transactions and recovery | `dbcore.tx` (`mvcc.py`, `wal.py`, `recovery.py`, `locks.py`) | Completed |
 | M5 Distributed and exact vector | `dbcore.distributed` (`node.py`, `sharding.py`, `raft.py`, `twopc.py`), `dbcore.vector` (`store.py`, `exact.py`) | Completed |
-| M6 Full integration | `ticketdesk.agent.triage`, `ticketdesk.knowledge`, `dbcore.cli`, formal report, and demo runbook | Planned (`#38` to `#41`) |
+| M6 Full integration | `ticketdesk.agent.triage`, `ticketdesk.knowledge`, `dbcore.cli`, `docs/report/final-technical-report.{md,tex,pdf}` | Completed |
 | M7 (Bonus) Vector ANN and hybrid | `ticketdesk.knowledge.embeddings`, `dbcore.vector.ann`, `dbcore.query.hybrid` | Completed (`#42` to `#43`) |
+| Live Dual-UI Demo | `ticketdesk.agent.openrouter`, `ticketdesk.web` (`engine.py`, `server.py`, `static/`) | Completed |
 
 ## Extension-point interfaces
 
@@ -83,25 +84,30 @@ In M2, `QueryExecutor` parses minimal SQL-like lookup statements, consults `Inde
 
 ```mermaid
 flowchart TD
-    App["ticketdesk (EVA schemas, KB loader, planned HMAS-MoE agent)"]
-    Query["M2/M3 QueryExecutor, SQLAlchemy Dialect & Planned Optimizer"]
-    Index["M2 Indexing (Index protocol: BPlusTreeIndex, LSMTreeIndex, IndexSelector)"]
-    Tx["Planned M4 Transactions (MVCC, WAL, ARIES, Locks)"]
-    Dist["Planned M5 Distributed & Exact Top-K Vector Search"]
+    App["ticketdesk (EVA schemas, KB loader, TriagePipeline, Dual-UI Web + OpenRouter)"]
+    Query["M2/M3/M7 QueryExecutor, SQLAlchemy Dialect, Optimizer, HybridSearch"]
+    Index["M2 Indexing (BPlusTreeIndex, LSMTreeIndex, IndexSelector)"]
+    Tx["M4 Transactions (MVCC, WAL, ARIES, Strict 2PL Locks)"]
+    Dist["M5/M7 Distributed (Sharding, Raft, 2PC) & Vector (Exact, IVF-Flat)"]
     Pool["M1 BufferPool + ReplacementPolicy (LRU, FIFO)"]
     Layout["M1 Layout (RowLayout, ColumnLayout) & SlottedPage"]
     Obj["M2 ObjectStore (blobs)"]
     Sec["M2 EncryptionHook"]
-    Disk["M1 DiskManager (.dbdata/)"]
+    Disk["M1/M4 DiskManager & WALDiskManager (.dbdata/)"]
 
     App --> Query
     App --> Obj
+    App --> Dist
     Query --> Index
     Query --> Layout
-    Query -. planned .-> Tx
-    Query -. planned .-> Dist
+    Query --> Tx
+    Query --> Dist
+    Dist --> Tx
     Index --> Pool
     Layout --> Pool
+    Tx --> Pool
+    Tx --> Disk
+    Dist --> Obj
     Pool --> Sec
     Obj --> Sec
     Sec --> Disk

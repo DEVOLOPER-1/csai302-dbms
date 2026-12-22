@@ -7,7 +7,7 @@ This project implements a custom database management system (`dbcore`) in Python
 The repository separates the engine from its client workload at the package level:
 
 - `src/dbcore/` contains storage pages, buffer pool management, record layouts, object storage, indexes, encryption hooks, and query execution. `dbcore` never imports `ticketdesk`, `sqlite3`, `duckdb`, or any other database engine. `tests/unit/test_import_boundary.py` enforces this rule using AST inspection.
-- `src/ticketdesk/` defines the customer-support schemas, knowledge-base document loaders, and the planned simulated triage pipeline. `ticketdesk` accesses `dbcore` as a client and ORM user (SQLAlchemy and Alembic in M3).
+- `src/ticketdesk/` defines the customer-support schemas, knowledge-base document loaders, SQLAlchemy ORM models, the offline simulated `TriagePipeline`, and the optional live Dual-UI web app (`ticketdesk.web`) with OpenRouter free-model routing. `ticketdesk` accesses `dbcore` strictly as a client.
 
 ## Domain dataset
 
@@ -69,5 +69,4 @@ In M2, `dbcore.indexing.selector.IndexSelector` selects between a B+ Tree and an
 ## Out of scope
 
 - Live email, WhatsApp, or external webhook integrations.
-- Live OpenRouter, OpenAI, or Hugging Face API calls inside `dbcore` execution.
-- Web frontend or UI polish beyond CLI scripts and marimo exploration notebooks.
+- Live LLM API calls inside `src/dbcore/` execution or inside the reproducible M1 through M7 offline benchmark suites (the optional interactive Dual-UI demo in `src/ticketdesk/web/` calls OpenRouter outside `dbcore` using `openrouterKey` from `.env`, with automatic local fallback).

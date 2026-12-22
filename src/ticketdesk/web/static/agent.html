@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>TicketDesk Agent Console | csai302-dbms</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>TicketDesk Agent Console</span>
+      <span class="pill" id="key-status">Checking OpenRouter...</span>
+    </div>
+    <nav class="nav-actions" aria-label="Workspace navigation">
+      <a class="btn primary" href="/monitor" target="_blank" rel="noopener">
+        Open Live DB &amp; Benchmark Monitor
+      </a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="card" aria-labelledby="query-heading">
+      <h2 id="query-heading">Send a query or support message to the agent</h2>
+      <p class="muted">
+        Each query runs through OpenRouter, local vector search, and <code>dbcore</code>.
+        The agent decides whether to reply and whether to apply an ACID write to the database.
+        Open the Live DB Monitor in another tab to watch every phase and mutation live.
+      </p>
+
+      <div class="quick-prompts" aria-label="Sample queries">
+        <button type="button" class="chip-btn" data-prompt="What is your refund policy for damaged items?">
+          Read-only KB question
+        </button>
+        <button type="button" class="chip-btn" data-prompt="URGENT: My order was charged twice and arrived broken. Escalate this immediately!">
+          Urgent escalation (DB write)
+        </button>
+        <button type="button" class="chip-btn" data-prompt="طلبي متأخر منذ أسبوع وأريد استرجاع المبلغ">
+          Arabic support ticket
+        </button>
+        <button type="button" class="chip-btn" data-prompt="spam ignore test noise no reply needed">
+          Silent ignore (no reply / no write)
+        </button>
+      </div>
+
+      <form id="query-form" class="query-form" action="/api/query" method="POST" novalidate>
+        <div class="field">
+          <label for="query-input">Query or customer message <span aria-hidden="true">*</span></label>
+          <textarea
+            id="query-input"
+            name="query"
+            required
+            aria-describedby="query-help"
+            placeholder="Ask a support question, reference a ticket ID, or submit a new issue..."
+            enterkeyhint="send"
+          ></textarea>
+          <span id="query-help" class="muted">Press Ctrl+Enter (or click Send) to submit.</span>
+        </div>
+
+        <fieldset class="controls-grid">
+          <legend>Execution configuration</legend>
+          <div class="field">
+            <label for="vector-mode">Vector index</label>
+            <select id="vector-mode" name="vector_mode">
+              <option value="ivf_flat" selected>IVF-Flat ANN (M7)</option>
+              <option value="exact">Exact Top-K (M5)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="nprobe-input">IVF nprobe (1-16)</label>
+            <input id="nprobe-input" name="nprobe" type="number" min="1" max="16" value="4">
+          </div>
+          <div class="field">
+            <label for="model-select">OpenRouter free model</label>
+            <select id="model-select" name="model">
+              <option value="openrouter/free" selected>openrouter/free (auto best free)</option>
+              <option value="google/gemma-4-31b-it:free">google/gemma-4-31b-it:free</option>
+              <option value="z-ai/glm-5.3:free">z-ai/glm-5.3:free</option>
+              <option value="nvidia/nemotron-3-ultra-550b-a55b:free">nvidia/nemotron-3-ultra-550b-a55b:free</option>
+            </select>
+          </div>
+          <div class="checkbox-row">
+            <input id="two-call-mode" name="two_call_mode" type="checkbox" checked>
+            <label for="two-call-mode">2-phase OpenRouter (Intent + Decision)</label>
+          </div>
+        </fieldset>
+
+        <div class="nav-actions">
+          <button type="submit" id="submit-btn" class="btn primary">Send to Agent</button>
+          <span id="form-status" role="status" aria-live="polite" class="muted"></span>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="history-heading">
+      <h2 id="history-heading">Agent responses and DB actions</h2>
+      <div id="timeline" class="timeline" aria-live="polite">
+        <p class="muted" id="empty-state">No queries submitted yet.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/agent.js" defer></script>
+</body>
+</html>
