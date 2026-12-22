@@ -79,6 +79,8 @@ class PhaseTiming:
 
     phase: str
     label: str
+    start_offset_ms: float
+    end_offset_ms: float
     duration_ms: float
     status: str
     detail: dict[str, Any]
@@ -132,6 +134,25 @@ class LiveTicketDeskEngine:
         self._total_history: list[float] = []
         self._tx_committed = 0
         self._tx_skipped = 0
+        self._hydrate_existing_activity()
+
+    def _hydrate_existing_activity(self) -> None:
+        """Seed mutation feed with persisted live agent actions on startup."""
+        existing_actions = [dict(r) for _, r in self.runtime.stores["agent_actions"].scan()]
+        for row in existing_actions[-20:]:
+            self._mutations.appendleft(
+                {
+                    "trace_id": str(row.get("action_id", "")).removeprefix("ACT-") or "persisted",
+                    "op": "PERSISTED",
+                    "table": "agent_actions",
+                    "key": str(row.get("action_id", "")),
+                    "summary": (
+                        f"action={row.get('action_type')}, "
+                        f"ticket={row.get('ticket_id')}, "
+                        f"category={row.get('category')}"
+                    ),
+                }
+            )
 
     def close(self) -> None:
         with self._lock:
@@ -152,7 +173,8 @@ class LiveTicketDeskEngine:
             "pages_read": int(getattr(disk, "pages_read", 0)),
             "pages_written": int(getattr(disk, "pages_written", 0)),
             "wal_bytes": wal_bytes,
-            "wal_durable_lsn": int(getattr(self.runtime.wal, "durable_lsn", 0)),
+            "wal_durable_lsn": int(self.runtime.wal.flushed_lsn),
+            "wal_last_lsn": int(self.runtime.wal.last_lsn),
         }
 
     def _table_counts(self) -> dict[str, int]:
@@ -256,12 +278,31 @@ class LiveTicketDeskEngine:
                 },
             )
 
+            def _offset_ms() -> float:
+                return round((time.perf_counter_ns() - total_t0) / 1_000_000.0, 3)
+
+            def _emit_start(phase_name: str, label: str) -> float:
+                start_off = _offset_ms()
+                self.bus.publish(
+                    "phase_started",
+                    {
+                        "trace_id": trace_id,
+                        "phase": phase_name,
+                        "label": label,
+                        "start_offset_ms": start_off,
+                    },
+                )
+                return start_off
+
             # Phase 1: OpenRouter Intent & Routing
+            p1_start = _emit_start("openrouter_plan", "OpenRouter Intent & Route")
             if two_call_mode:
                 plan = self.client.plan_query(cleaned, model=model)
                 p1 = PhaseTiming(
                     phase="openrouter_plan",
                     label="OpenRouter Intent & Route",
+                    start_offset_ms=p1_start,
+                    end_offset_ms=_offset_ms(),
                     duration_ms=plan.latency_ms,
                     status="fallback" if plan.fallback_used else "ok",
                     detail={
@@ -291,6 +332,8 @@ class LiveTicketDeskEngine:
                 p1 = PhaseTiming(
                     phase="openrouter_plan",
                     label="OpenRouter Intent & Route",
+                    start_offset_ms=p1_start,
+                    end_offset_ms=_offset_ms(),
                     duration_ms=0.0,
                     status="skipped",
                     detail={"mode": "1-call mode"},
@@ -300,6 +343,7 @@ class LiveTicketDeskEngine:
             self.bus.publish("phase_complete", {"trace_id": trace_id, "phase": asdict(p1)})
 
             # Phase 2: Local Embedding Generation
+            p2_start = _emit_start("embedding", "Local Vector Embedding")
             t2 = time.perf_counter_ns()
             normalized_text = mask_pii(plan.search_query or cleaned).lower()
             query_vec = hashed_bow_vector(normalized_text, self.runtime.kb_vectors.dimension)
@@ -307,6 +351,8 @@ class LiveTicketDeskEngine:
             p2 = PhaseTiming(
                 phase="embedding",
                 label="Local Vector Embedding",
+                start_offset_ms=p2_start,
+                end_offset_ms=_offset_ms(),
                 duration_ms=embed_ms,
                 status="ok",
                 detail={
@@ -319,6 +365,7 @@ class LiveTicketDeskEngine:
             self.bus.publish("phase_complete", {"trace_id": trace_id, "phase": asdict(p2)})
 
             # Phase 3: Vector Search (Exact or IVF-Flat)
+            p3_start = _emit_start("vector_search", f"Vector Search ({vector_mode})")
             t3 = time.perf_counter_ns()
             if plan.needs_vector_search and self.runtime.kb_vectors.count() > 0:
                 if vector_mode == "ivf_flat":
@@ -335,6 +382,8 @@ class LiveTicketDeskEngine:
             p3 = PhaseTiming(
                 phase="vector_search",
                 label=f"Vector Search ({vector_mode})",
+                start_offset_ms=p3_start,
+                end_offset_ms=_offset_ms(),
                 duration_ms=vec_ms,
                 status="ok" if raw_hits else "empty",
                 detail={
@@ -350,6 +399,7 @@ class LiveTicketDeskEngine:
             self.bus.publish("phase_complete", {"trace_id": trace_id, "phase": asdict(p3)})
 
             # Phase 4: dbcore SQL/Index Lookup + ObjectStore KB Retrieval
+            p4_start = _emit_start("db_read", "dbcore Read & ObjectStore")
             read_pool_before = self._pool_stats()
             t4 = time.perf_counter_ns()
             matched_ticket: dict[str, Any] | None = None
@@ -392,6 +442,8 @@ class LiveTicketDeskEngine:
             p4 = PhaseTiming(
                 phase="db_read",
                 label="dbcore Read & ObjectStore",
+                start_offset_ms=p4_start,
+                end_offset_ms=_offset_ms(),
                 duration_ms=db_read_ms,
                 status="ok",
                 detail={
@@ -410,6 +462,7 @@ class LiveTicketDeskEngine:
             self.bus.publish("phase_complete", {"trace_id": trace_id, "phase": asdict(p4)})
 
             # Phase 5: OpenRouter Grounded Decision
+            p5_start = _emit_start("openrouter_decision", "OpenRouter Grounded Decision")
             db_context = {
                 "matched_ticket_id": matched_ticket["ticket_id"] if matched_ticket else None,
                 "matched_ticket": matched_ticket,
@@ -422,6 +475,8 @@ class LiveTicketDeskEngine:
             p5 = PhaseTiming(
                 phase="openrouter_decision",
                 label="OpenRouter Grounded Decision",
+                start_offset_ms=p5_start,
+                end_offset_ms=_offset_ms(),
                 duration_ms=decision.latency_ms,
                 status="fallback" if decision.fallback_used else "ok",
                 detail={
@@ -438,6 +493,7 @@ class LiveTicketDeskEngine:
             self.bus.publish("phase_complete", {"trace_id": trace_id, "phase": asdict(p5)})
 
             # Phase 6: dbcore ACID Write + WAL Commit (only when db_action != "none")
+            p6_start = _emit_start("db_write", "dbcore ACID Write & WAL")
             write_pool_before = self._pool_stats()
             t6 = time.perf_counter_ns()
             if decision.db_action != "none":
@@ -454,6 +510,8 @@ class LiveTicketDeskEngine:
             p6 = PhaseTiming(
                 phase="db_write",
                 label="dbcore ACID Write & WAL",
+                start_offset_ms=p6_start,
+                end_offset_ms=_offset_ms(),
                 duration_ms=db_write_ms,
                 status=write_status,
                 detail={

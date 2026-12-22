@@ -129,9 +129,11 @@ def test_live_engine_read_only_and_silent_mutation_emit_sse(tmp_path: Path) -> N
         while not sub.empty():
             events.append(sub.get_nowait()["event"])
         assert "query_started" in events
+        assert "phase_started" in events
         assert "phase_complete" in events
         assert "db_mutation" in events
         assert "trace_complete" in events
+        assert engine.snapshot()["pool"]["wal_durable_lsn"] > 0
     finally:
         engine.bus.unsubscribe(sub)
         engine.close()
@@ -153,12 +155,12 @@ def test_dual_ui_http_endpoints(tmp_path: Path) -> None:
         with urllib.request.urlopen(f"{base}/") as resp:
             assert resp.status == 200
             html1 = resp.read().decode("utf-8")
-            assert "TicketDesk Agent Console" in html1
+            assert "Agent Console" in html1
 
         with urllib.request.urlopen(f"{base}/monitor") as resp:
             assert resp.status == 200
             html2 = resp.read().decode("utf-8")
-            assert "Live DB &amp; Phase Benchmark Monitor" in html2
+            assert "Live DB &amp; Benchmark Monitor" in html2
 
         with urllib.request.urlopen(f"{base}/api/state") as resp:
             state = json.loads(resp.read().decode("utf-8"))

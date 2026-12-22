@@ -9,96 +9,115 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <span>dbcore Live DB &amp; Phase Benchmark Monitor</span>
-      <span class="pill warn" id="sse-status">Connecting SSE...</span>
+    <div class="brand-group">
+      <span class="brand-title">csai302-dbms</span>
+      <nav class="view-switch" aria-label="Workspace views">
+        <a class="view-link" href="/">Agent Console</a>
+        <a class="view-link" href="/monitor" aria-current="page">Live DB Monitor</a>
+      </nav>
+      <a class="btn sm" href="/" target="_blank" rel="noopener">Open Agent in New Tab</a>
     </div>
-    <nav class="nav-actions" aria-label="Monitor navigation">
-      <a class="btn" href="/" target="_blank" rel="noopener">Open Agent Console (UI 1)</a>
-    </nav>
+    <div class="status-group">
+      <span class="pill live-active" id="active-query-pill" hidden><span class="dot pulse"></span>Query running</span>
+      <span class="pill warn" id="sse-status"><span class="dot"></span>Connecting SSE...</span>
+    </div>
   </header>
 
   <main class="container">
     <section class="kpi-grid" aria-label="Live dbcore engine metrics">
-      <div class="kpi">
+      <div class="kpi" id="card-hit">
         <div class="kpi-label">BufferPool Hit Ratio</div>
         <div class="kpi-value mono" id="kpi-hit-ratio">0.0%</div>
         <div class="muted mono" id="kpi-hit-detail">0 hits / 0 misses</div>
       </div>
-      <div class="kpi">
+      <div class="kpi" id="card-io">
         <div class="kpi-label">Disk Page I/O</div>
-        <div class="kpi-value mono" id="kpi-io">0 / 0</div>
+        <div class="kpi-value mono" id="kpi-io">0R / 0W</div>
         <div class="muted mono" id="kpi-evictions">0 evictions</div>
       </div>
-      <div class="kpi">
-        <div class="kpi-label">WAL Durable LSN</div>
+      <div class="kpi" id="card-wal">
+        <div class="kpi-label">WAL Flushed LSN</div>
         <div class="kpi-value mono" id="kpi-wal-lsn">0</div>
-        <div class="muted mono" id="kpi-wal-bytes">0 B</div>
+        <div class="muted mono" id="kpi-wal-bytes">0 B on disk</div>
       </div>
-      <div class="kpi">
-        <div class="kpi-label">Transactions</div>
-        <div class="kpi-value mono" id="kpi-tx">0</div>
+      <div class="kpi" id="card-tx">
+        <div class="kpi-label">Session Transactions</div>
+        <div class="kpi-value mono" id="kpi-tx">0 committed</div>
         <div class="muted mono" id="kpi-tx-skip">0 read-only</div>
       </div>
-      <div class="kpi">
+      <div class="kpi" id="card-rows">
         <div class="kpi-label">Tickets / Actions</div>
         <div class="kpi-value mono" id="kpi-rows">0 / 0</div>
         <div class="muted mono" id="kpi-vectors">0 KB vectors</div>
       </div>
     </section>
 
-    <div class="monitor-grid">
-      <section class="card" aria-labelledby="wf-heading">
-        <h2 id="wf-heading">Live query lifetime waterfall</h2>
-        <p class="muted mono" id="wf-meta">Waiting for query from Agent Console...</p>
-        <div id="waterfall" class="waterfall" aria-live="polite"></div>
-      </section>
+    <section class="card" aria-labelledby="wf-heading">
+      <div class="card-header">
+        <div>
+          <h2 id="wf-heading">Live query lifetime waterfall</h2>
+          <span class="muted mono" id="wf-meta">Waiting for query from Agent Console...</span>
+        </div>
+        <div class="status-group">
+          <button type="button" class="btn sm primary" id="scale-log" aria-pressed="true">Log scale</button>
+          <button type="button" class="btn sm" id="scale-linear" aria-pressed="false">Linear scale</button>
+        </div>
+      </div>
+      <div id="waterfall" class="waterfall" aria-live="polite"></div>
+      <div class="inspector-box mono" id="span-inspector" hidden></div>
+    </section>
 
-      <section class="card" aria-labelledby="bench-heading">
+    <section class="card" aria-labelledby="bench-heading">
+      <div class="card-header">
         <h2 id="bench-heading">Rolling phase benchmarks (session)</h2>
-        <div tabindex="0" role="region" aria-labelledby="bench-heading" class="table-wrapper">
-          <table>
-            <thead>
-              <tr>
-                <th>Phase</th>
-                <th>Runs</th>
-                <th>Mean (ms)</th>
-                <th>Median (ms)</th>
-                <th>p95 (ms)</th>
-              </tr>
-            </thead>
-            <tbody id="bench-body"></tbody>
-          </table>
-        </div>
-      </section>
-    </div>
+        <span class="muted">Mean, median, and p95 latency per phase</span>
+      </div>
+      <div tabindex="0" role="region" aria-labelledby="bench-heading" class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Phase</th>
+              <th>Runs</th>
+              <th>Mean</th>
+              <th>Median</th>
+              <th>p95</th>
+            </tr>
+          </thead>
+          <tbody id="bench-body"></tbody>
+        </table>
+      </div>
+    </section>
 
-    <div class="monitor-grid">
-      <section class="card" aria-labelledby="mut-heading">
+    <section class="card" aria-labelledby="mut-heading">
+      <div class="card-header">
         <h2 id="mut-heading">Live database mutations (WAL committed)</h2>
-        <ul id="mutation-list" class="mutation-list" aria-live="polite">
-          <li class="muted">No live mutations yet.</li>
-        </ul>
-      </section>
+        <span class="muted" id="mut-count">0 events</span>
+      </div>
+      <ul id="mutation-list" class="mutation-list" aria-live="polite">
+        <li class="muted">No mutations recorded yet.</li>
+      </ul>
+    </section>
 
-      <section class="card" aria-labelledby="tbl-heading">
+    <section class="card" aria-labelledby="tbl-heading">
+      <div class="card-header">
         <h2 id="tbl-heading">Live dbcore table explorer</h2>
-        <div class="tabs" role="tablist" aria-label="Database tables" id="table-tabs">
-          <button type="button" class="tab-btn" role="tab" aria-selected="true" data-table="agent_actions">agent_actions</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-table="ticket_events">ticket_events</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-table="tickets">tickets</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-table="ticket_labels">ticket_labels</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-table="kb_documents">kb_documents</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-table="customers">customers</button>
-        </div>
-        <div tabindex="0" role="region" aria-labelledby="tbl-heading" class="table-wrapper">
-          <table>
-            <thead id="explorer-head"></thead>
-            <tbody id="explorer-body"></tbody>
-          </table>
-        </div>
-      </section>
-    </div>
+        <span class="muted">Auto-refreshes when mutations commit</span>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Database tables" id="table-tabs">
+        <button type="button" class="tab-btn" role="tab" aria-selected="true" data-table="agent_actions">agent_actions</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-table="ticket_events">ticket_events</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-table="tickets">tickets</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-table="ticket_labels">ticket_labels</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-table="kb_documents">kb_documents</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-table="customers">customers</button>
+      </div>
+      <div tabindex="0" role="region" aria-labelledby="tbl-heading" class="table-wrapper">
+        <table>
+          <thead id="explorer-head"></thead>
+          <tbody id="explorer-body"></tbody>
+        </table>
+      </div>
+    </section>
   </main>
 
   <script src="/static/monitor.js" defer></script>

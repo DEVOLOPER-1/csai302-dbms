@@ -4,30 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>TicketDesk Agent Console | csai302-dbms</title>
+  <title>Agent Console | csai302-dbms</title>
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <span>TicketDesk Agent Console</span>
+    <div class="brand-group">
+      <span class="brand-title">csai302-dbms</span>
+      <nav class="view-switch" aria-label="Workspace views">
+        <a class="view-link" href="/" aria-current="page">Agent Console</a>
+        <a class="view-link" href="/monitor">Live DB Monitor</a>
+      </nav>
+      <a class="btn sm" href="/monitor" target="_blank" rel="noopener">Open Monitor in New Tab</a>
+    </div>
+    <div class="status-group">
+      <span class="pill warn" id="sse-status"><span class="dot"></span>Connecting SSE...</span>
       <span class="pill" id="key-status">Checking OpenRouter...</span>
     </div>
-    <nav class="nav-actions" aria-label="Workspace navigation">
-      <a class="btn primary" href="/monitor" target="_blank" rel="noopener">
-        Open Live DB &amp; Benchmark Monitor
-      </a>
-    </nav>
   </header>
 
   <main class="container">
     <section class="card" aria-labelledby="query-heading">
-      <h2 id="query-heading">Send a query or support message to the agent</h2>
-      <p class="muted">
-        Each query runs through OpenRouter, local vector search, and <code>dbcore</code>.
-        The agent decides whether to reply and whether to apply an ACID write to the database.
-        Open the Live DB Monitor in another tab to watch every phase and mutation live.
-      </p>
+      <div class="card-header">
+        <h2 id="query-heading">Ask the TicketDesk Agent</h2>
+        <span class="muted">OpenRouter -> Vector Search -> <code>dbcore</code> (ACID + WAL)</span>
+      </div>
 
       <div class="quick-prompts" aria-label="Sample queries">
         <button type="button" class="chip-btn" data-prompt="What is your refund policy for damaged items?">
@@ -55,7 +56,7 @@
             placeholder="Ask a support question, reference a ticket ID, or submit a new issue..."
             enterkeyhint="send"
           ></textarea>
-          <span id="query-help" class="muted">Press Ctrl+Enter (or click Send) to submit.</span>
+          <span id="query-help" class="muted">Press Ctrl+Enter (or click Send to Agent) to run.</span>
         </div>
 
         <fieldset class="controls-grid">
@@ -74,10 +75,10 @@
           <div class="field">
             <label for="model-select">OpenRouter free model</label>
             <select id="model-select" name="model">
-              <option value="openrouter/free" selected>openrouter/free (auto best free)</option>
-              <option value="google/gemma-4-31b-it:free">google/gemma-4-31b-it:free</option>
-              <option value="z-ai/glm-5.3:free">z-ai/glm-5.3:free</option>
-              <option value="nvidia/nemotron-3-ultra-550b-a55b:free">nvidia/nemotron-3-ultra-550b-a55b:free</option>
+              <option value="openrouter/free" selected>openrouter/free (auto)</option>
+              <option value="google/gemma-4-31b-it:free">gemma-4-31b-it:free</option>
+              <option value="z-ai/glm-5.3:free">glm-5.3:free</option>
+              <option value="nvidia/nemotron-3-ultra-550b-a55b:free">nemotron-3-ultra:free</option>
             </select>
           </div>
           <div class="checkbox-row">
@@ -86,15 +87,26 @@
           </div>
         </fieldset>
 
-        <div class="nav-actions">
+        <div class="status-group">
           <button type="submit" id="submit-btn" class="btn primary">Send to Agent</button>
           <span id="form-status" role="status" aria-live="polite" class="muted"></span>
         </div>
       </form>
     </section>
 
+    <section class="live-stepper" id="live-stepper" hidden aria-live="polite">
+      <div class="exchange-header">
+        <strong id="stepper-title">Executing query...</strong>
+        <span class="pill live-active mono" id="stepper-timer"><span class="dot pulse"></span>0.0 s</span>
+      </div>
+      <div class="stepper-grid" id="stepper-grid"></div>
+    </section>
+
     <section class="card" aria-labelledby="history-heading">
-      <h2 id="history-heading">Agent responses and DB actions</h2>
+      <div class="card-header">
+        <h2 id="history-heading">Agent responses &amp; DB actions</h2>
+        <span class="muted" id="history-count">0 queries</span>
+      </div>
       <div id="timeline" class="timeline" aria-live="polite">
         <p class="muted" id="empty-state">No queries submitted yet.</p>
       </div>
