@@ -51,7 +51,7 @@ Run live `EXPLAIN` on `tickets`, then run the M3 TPC-H Q1/Q3/Q6 and SQLAlchemy O
 
 ```bash
 uv run dbcore explain --data-dir .dbdata/demo "SELECT ticket_id, priority FROM tickets WHERE ticket_id = 'T002701'"
-uv run pytest tests/integration/test_m3_tpch_queries.py tests/integration/test_m3_sqlalchemy_alembic.py -v
+uv run pytest tests/integration/test_m3_tpch_queries.py tests/unit/dbcore/test_dbapi_and_orm.py -v
 ```
 
 Talking points: `HashJoin` beats `NestedLoopJoin` by `102.4x` on EVA and `96.7x` on TPC-H `orders` x `lineitem`; SQLAlchemy and Alembic run directly over `dbcore://` without any external database.
@@ -69,7 +69,7 @@ Expected output shows `"winners": [1]`, `"losers": [2]`, `"clrs_written": 1`, an
 Next, run the Strict 2PL wait-for graph deadlock test and EVA 3-table ACID suite:
 
 ```bash
-uv run pytest tests/unit/dbcore/test_tx_locks.py tests/integration/test_m4_acid_eva.py -v
+uv run pytest tests/unit/dbcore/test_locks_and_deadlocks.py tests/integration/test_m4_acid_eva.py -v
 ```
 
 ### Minute 8 to 11: M5 distributed Raft failover, 2PC, and vector search
@@ -134,8 +134,8 @@ Verified against `git log` and merged pull requests (`#12` through `#61`) on `ma
 | --- | --- | --- |
 | `DEVOLOPER-1` | `#13`, `#22`, `#23`, `#44`, `#48`, `#49`, `#50`, `#54`, `#56`, `#58`, `#59`, `#60`, `#41` | Repo setup, M1/M2/M3 benchmarks, `LSMTreeIndex` (`#8`), M3 cost optimizer + `EXPLAIN` (`#27`) + TPC-H (`#28`), M4 Strict 2PL `LockManager` (`#31`), M5 durable 2PC (`#35`, `#54`), M7 embeddings + `IVFFlatIndex` (`#42`), report (`#40`), Dual-UI web app (`#60`), demo runbook (`#41`). Presents M2 LSM, M3 optimizer/TPC-H, M5 2PC, and Dual-UI. |
 | `HadySaeedcs` | `#18`, `#19`, `#20`, `#21`, `#45`, `#52`, `#55`, `#57`, `#61` | M1 `RowLayout`/`ColumnLayout`, M2 `BPlusTreeIndex`, minimal SQL executor, LSM duplicate fix (`#21`), M3 vectorized `SELECT`, M4 MVCC (`#29`), M5 Raft consensus (`#34`), M6 offline `TriagePipeline`, KB loader, `dbcore` CLI (`#38`), presentation decks (`#61`). Presents M1 layouts, M2 B+ Tree, M4 MVCC, M5 Raft, and M6 triage. |
-| `mosherby10` | `#12`, `#16`, `#17`, `#46`, `#47`, `#51`, `#53`, `#39`, `#43` | M1 `BufferPool` (`LRU`/`FIFO`), `TableStore` + `Catalog`, M2 `ObjectStore` + `EncryptionHook`, M3 DB-API + SQLAlchemy dialect + Alembic (`#24`), M4 WAL + ARIES recovery (`#30`), M5 `ClusterNode`, shard routers, replication (`#33`), M5 benchmarks (`#37`), M6 integration (`#39`), M7 hybrid search (`#43`). Presents M1 pool, M3 ORM, M4 ARIES, and M5 sharding. |
-| `Mohamed0-0Mourad` | `#14`, `#15`, `#32`, `#39`, `#43` | M1 `DiskManager` + 4 KiB CRC32 `SlottedPage`, M2 `IndexSelector` rule, M4 EVA ACID tests + `m4_tx_bench.py` (`#32`), M6 full-stack test + `m6_e2e_bench.py` + `07_m6_system_synthesis.py` (`#39`), M7 hybrid benchmarks (`#43`). Presents M1 pages, M2 selector, M4/M6/M7 benchmarks. |
+| `mosherby10` | `#12`, `#16`, `#17`, `#46`, `#47`, `#51`, `#53`, `#39`, `#43` | M1 `BufferPool` (`LRU`/`FIFO`), `TableStore` + `Catalog`, M2 `ObjectStore` + `EncryptionHook`, M3 DB-API + SQLAlchemy dialect + Alembic (`#24`), M4 WAL + ARIES recovery (`#30`), M5 `ClusterNode`, shard routers, replication (`#33`), M5 cluster test and benchmarks (`#37`), M6 integration (`#39`), M7 hybrid search (`#43`). Presents M1 pool, M3 ORM, M4 ARIES, and M5 sharding. |
+| `Mohamed0-0Mourad` | `#14`, `#15`, `#26`, `#32`, `#36`, `#39`, `#43` | M1 `DiskManager` + 4 KiB CRC32 `SlottedPage`, M2 `IndexSelector` rule, M3 join operators (`#26`), M4 EVA ACID tests + `m4_tx_bench.py` (`#32`), M5 `VectorStore` + exact top-k search (`#36`), M6 full-stack test + `m6_e2e_bench.py` + `07_m6_system_synthesis.py` (`#39`), M7 hybrid benchmarks (`#43`). Presents M1 pages, M2 selector, M4/M6/M7 benchmarks. |
 
 ## Instructor Q&A defense prep
 
@@ -163,11 +163,23 @@ Verified against `git log` and merged pull requests (`#12` through `#61`) on `ma
 - How does `LockManager` break deadlocks? It maintains a wait-for graph across `S` and `X` lock waiters (`S -> X` upgrades included) and deterministically aborts the youngest transaction in any detected cycle.
 - How does `ARIESRecoveryManager` survive a crash during recovery? Undo writes a Compensation Log Record (CLR) with `undo_next_lsn` for every reversed operation, so a repeated recovery skips already-undone steps and converges to the exact committed state.
 
-### M5 distributed layer and M7 vector search
+### M5 distributed layer
 
 - What happens if a 2PC coordinator crashes after logging its commit decision? Both coordinator and participants persist `PREPARE`/`COMMIT`/`ABORT` logs on disk; on restart, recovery replays the persisted decision idempotently across shards without duplicating rows (verified by PR `#54`).
 - How does Raft prevent split-brain after a leader crash? Terms increase monotonically, votes persist on disk, and a candidate needs a majority quorum with an up-to-date log before committing new entries; a restarted old leader steps down and catches up.
+- What is the difference between sharding and replication here? `HashShardRouter` or `KeyShardRouter` splits rows across shards, while each shard keeps `RF=3` copies on different nodes. A write commits after a majority (2 of 3) has synced it, so one failed node loses no confirmed row.
+
+### M6 system integration
+
+- How does triage keep its three tables consistent? `TriagePipeline` writes the `ticket_labels` row, one `agent_actions` row, and four `ticket_events` rows in one `SERIALIZABLE` transaction. `test_m6_end_to_end.py` injects a failure before the event rows and verifies that all three tables stay unchanged.
+- How do you prove `dbcore` is independent of the application and of other databases? `tests/unit/test_import_boundary.py` parses every file in `src/dbcore/` and fails on an import of `ticketdesk`, `sqlite3`, `duckdb`, or another listed database driver.
+- What happens if the network or OpenRouter fails during the demo? `TriagePipeline` makes no network calls, so `demo-triage` still works. The optional web app switches to local rules and marks the response as a fallback.
+
+### M7 vector search (optional bonus)
+
 - How does `IVFFlatIndex` trade off latency and recall, and how does hybrid search choose pre- vs post-filtering? At `N=3,000`, `nprobe=4` gives 3.73x speedup at 96.67% Recall@10 and `nprobe=8` reaches 100% Recall@10 at 1.94x speedup. Pre-filtering wins at tight SQL selectivity (`0.0147`: Exact Pre 157.7 ms vs Post 2,832.7 ms), while ANN post-filtering wins at wide selectivity (`0.3293`: 432.9 ms).
+- Do the embeddings understand meaning? No. `hashed-ngram-tfidf-v1` hashes words, word pairs, and character trigrams into 64 dimensions, so it matches shared wording and not synonyms. It runs offline without a trained model.
+- What happens to `IVFFlatIndex` after an update, delete, or restart? Updates and deletes change the stored vector and its cluster list, then save the index. A restart loads the saved centroids and lists, and `rebuild_from_store()` recreates them from `VectorStore` if needed.
 
 ## Dry-run sign-off and release tag checklist
 
