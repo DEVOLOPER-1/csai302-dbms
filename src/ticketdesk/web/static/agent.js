@@ -330,6 +330,63 @@ function formatPhaseDetailSummary(phaseObj) {
   return parts.join(" · ");
 }
 
+function renderPhaseDetailBox(box, phaseObj) {
+  box.replaceChildren();
+  const d = phaseObj.detail || {};
+  box.appendChild(el("div", "", formatPhaseDetailSummary(phaseObj)));
+
+  if (phaseObj.phase === "openrouter_plan" && phaseObj.status !== "skipped") {
+    const planBits = [];
+    if (d.category_hint) planBits.push(`category=${d.category_hint}`);
+    if (d.ticket_id_hint) planBits.push(`ticket_id=${d.ticket_id_hint}`);
+    if (d.needs_vector_search !== undefined) planBits.push(`vector_search=${d.needs_vector_search}`);
+    if (d.likely_write_intent !== undefined) planBits.push(`write_intent=${d.likely_write_intent}`);
+    if (planBits.length > 0) {
+      box.appendChild(el("div", "muted", `LLM Route: ${planBits.join(" · ")}`));
+    }
+    if (d.search_query) {
+      const sq = el("div", "rtl-safe");
+      sq.setAttribute("dir", "auto");
+      sq.textContent = `Search query: "${d.search_query}"`;
+      box.appendChild(sq);
+    }
+  } else if (phaseObj.phase === "openrouter_decision") {
+    const decBits = [];
+    if (d.db_action) decBits.push(`action=${d.db_action}`);
+    if (d.should_reply !== undefined) decBits.push(`should_reply=${d.should_reply}`);
+    if (d.priority) decBits.push(`priority=${d.priority}`);
+    if (d.cited_article_id) decBits.push(`cited=${d.cited_article_id}`);
+    if (decBits.length > 0) {
+      box.appendChild(el("div", "muted", `LLM Decision: ${decBits.join(" · ")}`));
+    }
+    if (d.reply_text) {
+      const rep = el("div", "rtl-safe");
+      rep.setAttribute("dir", "auto");
+      rep.textContent = `LLM Reply: "${d.reply_text}"`;
+      box.appendChild(rep);
+    } else if (d.should_reply === false) {
+      box.appendChild(el("div", "muted", "LLM Reply: (none — chose silent execution)"));
+    }
+    if (d.rationale) {
+      const rat = el("div", "muted rtl-safe");
+      rat.setAttribute("dir", "auto");
+      rat.textContent = `Rationale: ${d.rationale}`;
+      box.appendChild(rat);
+    }
+  } else if (phaseObj.phase === "db_read") {
+    const readBits = [];
+    if (d.matched_ticket_id) readBits.push(`matched_ticket=${d.matched_ticket_id}`);
+    if (d.kb_blobs_loaded !== undefined) readBits.push(`kb_blobs_loaded=${d.kb_blobs_loaded}`);
+    if (readBits.length > 0) {
+      box.appendChild(el("div", "muted", `DB Output: ${readBits.join(" · ")}`));
+    }
+  } else if (phaseObj.phase === "db_write" && d.db_action) {
+    box.appendChild(
+      el("div", "muted", `DB Action: ${d.db_action} (durable LSN ${d.wal_durable_lsn ?? 0})`),
+    );
+  }
+}
+
 function renderExchange(trace) {
   if (!trace || !trace.trace_id) return;
   tracesById.set(trace.trace_id, trace);
@@ -422,7 +479,7 @@ function renderExchange(trace) {
       btn.setAttribute("aria-pressed", bIdx === idx ? "true" : "false");
     });
     if (phases[idx]) {
-      detailBox.textContent = formatPhaseDetailSummary(phases[idx]);
+      renderPhaseDetailBox(detailBox, phases[idx]);
     }
   };
 
