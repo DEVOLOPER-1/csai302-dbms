@@ -74,6 +74,7 @@ Open `http://127.0.0.1:8080/` (UI 1: Agent Query Console) and `http://127.0.0.1:
 ## Documentation
 
 - [Formal technical report (PDF)](docs/report/final-technical-report.pdf) and [Markdown](docs/report/final-technical-report.md)
+- [Week 15 live demo runbook](docs/demo-runbook.md) and [Final presentation decks](docs/presentations/README.md)
 - [Project idea and workload](docs/project-idea.md)
 - [System architecture](docs/architecture.md)
 - [Design decisions and open questions](docs/design-decisions.md)
